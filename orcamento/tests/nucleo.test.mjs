@@ -57,7 +57,7 @@ test('tarefas: canalização e eletricidade antes de acabamentos e móveis', () 
   const mov = t.find((x) => x.id === 't:escritorio:moveis');
   assert.ok(mov.bloqueadaPor.some((n) => n.startsWith('Eletricidade – Escritório')));
   assert.ok(!mov.bloqueadaPor.some((n) => n.includes('Cozinha')));
-  for (const x of t) if (N.FASE[x.fase].ordem < 6) d.tarefas[x.id] = { estado: 'feito' };
+  for (const x of t) if (N.FASE[x.fase].ordem < N.FASE.moveis.ordem) d.tarefas[x.id] = { estado: 'feito' };
   assert.equal(N.gerarTarefas(c, d).find((x) => x.id === 't:escritorio:moveis').bloqueadaPor.length, 0);
 });
 
@@ -119,4 +119,17 @@ test('versão do formato maior: só leitura e não grava', () => {
 test('recusa ficheiros que não são casa.json', () => {
   assert.throws(() => N.lerCasa('{"a":1}'), /casa\.json/);
   assert.throws(() => N.lerCasa('{'), /JSON/);
+});
+
+test('material publicado pelas apps substitui as estimativas e traz o preço escrito na app', () => {
+  const c = casa();
+  c.agua.pontos.push({ id: 'ag-canalizacao-x', tipo: 'agua_fria', divisao: 'cozinha', diametro: 16, origem: { app: 'canalizacao' } });
+  c.material = { canalizacao: { itens: [{ codigo: 'pex16', descricao: 'Tubo multicamada 16 mm', unidade: 'm', quantidade: 12.5, precoUnit: 1.2 }] },
+    climatizacao: { itens: [{ codigo: 'split-2.5', descricao: 'Split 2,5 kW', unidade: 'un', quantidade: 1, precoUnit: null, divisao: 'cozinha' }] } };
+  const r = N.calcular(c, N.meusDados(c));
+  assert.ok(!r.linhas.some((l) => l.chave.startsWith('agua:')));
+  const tubo = r.linhas.find((l) => l.chave === 'mat:canalizacao:pex16');
+  assert.equal(tubo.subtotal, 15);
+  const sp = r.linhas.find((l) => l.chave.startsWith('mat:climatizacao:'));
+  assert.equal(sp.obra, 'climatizacao'); assert.equal(sp.divisao, 'cozinha');
 });

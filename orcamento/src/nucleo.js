@@ -3,7 +3,7 @@
 // Só escreve em extensoes.orcamento: tudo o resto é preservado tal como está no disco.
 
 export const APP = 'orcamento';
-export const VERSAO_APP = '0.1.0';
+export const VERSAO_APP = '0.2.0';
 export const ATUALIZADO_POR = `Orçamento e obras ${VERSAO_APP}`;
 export const VERSAO_FORMATO = 1;
 
@@ -11,11 +11,13 @@ export const VERSAO_FORMATO = 1;
 export const FASES = [
   { id: 'canalizacao', nome: 'Canalização', ordem: 1 },
   { id: 'eletricidade', nome: 'Eletricidade', ordem: 2 },
-  { id: 'paredes', nome: 'Paredes e teto', ordem: 3 },
-  { id: 'pavimento', nome: 'Pavimento', ordem: 4 },
-  { id: 'portas', nome: 'Portas e janelas', ordem: 5 },
-  { id: 'moveis', nome: 'Móveis', ordem: 6 },
-  { id: 'decoracao', nome: 'Decoração', ordem: 7 },
+  { id: 'climatizacao', nome: 'Climatização', ordem: 3 },
+  { id: 'solar', nome: 'Solar', ordem: 4 },
+  { id: 'paredes', nome: 'Paredes e teto', ordem: 5 },
+  { id: 'pavimento', nome: 'Pavimento', ordem: 6 },
+  { id: 'portas', nome: 'Portas e janelas', ordem: 7 },
+  { id: 'moveis', nome: 'Móveis', ordem: 8 },
+  { id: 'decoracao', nome: 'Decoração', ordem: 9 },
 ];
 export const FASE = Object.fromEntries(FASES.map((f) => [f.id, f]));
 
@@ -87,14 +89,42 @@ const r2 = (n) => Math.round(n * 100) / 100;
 // Cada linha: { chave, nome, obra, divisao, unidade, quantidade, origem, detalhe }
 // A chave é estável (vem dos ids do casa.json) para os preços não se perderem quando outra app grava.
 
+// Obra de cada linha de material publicada pelas apps (CASA-FORMATO.md §6.3).
+const OBRA_APP = { canalizacao: 'canalizacao', eletricidade: 'eletricidade', climatizacao: 'climatizacao', solar: 'solar', mobila: 'moveis', 'mobila-vr': 'moveis', decorador: 'decoracao' };
+function obraDe(app, i) {
+  if (app === 'decorador') { const g = `${i.grupo ?? ''} ${i.descricao ?? ''}`; if (/pavimento|rodap/i.test(g)) return 'pavimento'; if (/tinta|pintura|papel de parede|parede/i.test(g)) return 'paredes'; }
+  return OBRA_APP[app] ?? 'decoracao';
+}
+/** Apps que publicaram a sua lista de material em casa.material (as linhas dessas apps substituem as estimativas desta app). */
+export function appsComMaterial(casa) {
+  return new Set(Object.entries(casa?.material ?? {}).filter(([a, m]) => OBRA_APP[a] && Array.isArray(m?.itens) && m.itens.length).map(([a]) => a));
+}
+
 export function juntarMaterial(casa, dados = meusDados(casa)) {
   const linhas = [];
   const add = (l) => linhas.push({ detalhe: '', ...l });
   const nomeDiv = nomesDivisoes(casa);
+  const publicou = appsComMaterial(casa);
+  const temMat = (o) => publicou.has(o?.origem?.app);
+
+  // Material publicado pelas próprias apps (quantidades delas; preço só se o utilizador o escreveu lá)
+  const usadas = new Set();
+  for (const app of publicou) {
+    const m = casa.material[app];
+    for (const i of m.itens) {
+      const div = i.divisao && (casa.divisoes ?? []).find((d) => d.id === i.divisao || d.nome === i.divisao);
+      let k = `mat:${app}:${i.codigo || String(i.descricao).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 50)}${div ? ':' + div.id : ''}`;
+      for (let n = 2; usadas.has(k); n++) k = k.replace(/#\d+$/, '') + '#' + n;
+      usadas.add(k);
+      add({ chave: k, nome: i.descricao, obra: obraDe(app, i), divisao: div ? div.id : null, unidade: i.unidade || 'un', quantidade: numOuNull(i.quantidade), origem: app,
+        detalhe: [i.grupo, i.nota].filter(Boolean).join(' · '), precoApp: Number.isFinite(+i.precoUnit) && i.precoUnit !== null && i.precoUnit !== '' ? +i.precoUnit : null });
+    }
+  }
 
   // Canalização (agua.pontos), agrupado por divisão, tipo e diâmetro
   const grupos = new Map();
   for (const p of casa?.agua?.pontos ?? []) {
+    if (temMat(p)) continue;
     const k = `agua:${p.divisao ?? '-'}:${p.tipo ?? 'outro'}:${p.diametro ?? '-'}`;
     const g = grupos.get(k) ?? { chave: k, nome: (NOMES_AGUA[p.tipo] ?? 'Ponto de água') + (p.diametro ? ` ø${p.diametro} mm` : ''), obra: 'canalizacao', divisao: p.divisao ?? null, unidade: 'un', quantidade: 0, origem: p.origem?.app ?? '?' };
     g.quantidade += 1;
@@ -105,6 +135,7 @@ export function juntarMaterial(casa, dados = meusDados(casa)) {
   // Eletricidade: pontos (de todas as apps), agrupados por divisão e tipo
   grupos.clear();
   for (const p of casa?.eletrico?.pontos ?? []) {
+    if (temMat(p)) continue;
     const tipo = p.tipo ?? 'outro';
     if (tipo === 'fita_led') {
       const k = `ele:${p.divisao ?? '-'}:fita_led`;
@@ -134,11 +165,11 @@ export function juntarMaterial(casa, dados = meusDados(casa)) {
   grupos.forEach(add);
 
   // Quadros e disjuntores (circuitos)
-  for (const q of casa?.eletrico?.quadros ?? []) {
+  for (const q of publicou.has('eletricidade') ? [] : casa?.eletrico?.quadros ?? []) {
     add({ chave: `ele:quadro:${q.id}`, nome: q.nome ? `Quadro elétrico: ${q.nome}` : 'Quadro elétrico', obra: 'eletricidade', divisao: q.divisao ?? null, unidade: 'un', quantidade: 1, origem: q.origem?.app ?? '?' });
   }
   grupos.clear();
-  for (const c of casa?.eletrico?.circuitos ?? []) {
+  for (const c of publicou.has('eletricidade') ? [] : casa?.eletrico?.circuitos ?? []) {
     if (!c.disjuntor) continue;
     const k = `ele:disjuntor:${c.disjuntor}`;
     const g = grupos.get(k) ?? { chave: k, nome: `Disjuntor ${c.disjuntor} A`, obra: 'eletricidade', divisao: null, unidade: 'un', quantidade: 0, origem: c.origem?.app ?? '?', detalhe: '' };
@@ -148,7 +179,7 @@ export function juntarMaterial(casa, dados = meusDados(casa)) {
   }
   grupos.forEach(add);
   grupos.clear();
-  for (const c of casa?.eletrico?.circuitos ?? []) {
+  for (const c of publicou.has('eletricidade') ? [] : casa?.eletrico?.circuitos ?? []) {
     if (!c.seccao) continue;
     const k = `ele:cabo:${c.seccao}`;
     if (!grupos.has(k)) grupos.set(k, { chave: k, nome: `Cabo ${String(c.seccao).replace(".", ",")} mm² (metros a confirmar)`, obra: 'eletricidade', divisao: null, unidade: 'm', quantidade: null, origem: c.origem?.app ?? '?' });
@@ -186,6 +217,7 @@ export function juntarMaterial(casa, dados = meusDados(casa)) {
 
   // Móveis (Mobila, Decorador e outras apps): um por móvel
   for (const m of casa?.moveis ?? []) {
+    if (temMat(m)) continue;
     const dim = m.dim ? ` ${m.dim.l}×${m.dim.p}×${m.dim.a} mm` : '';
     add({
       chave: `mov:${m.id}`, nome: (m.nome || NOMES_MOVEL[m.tipo] || 'Móvel') + dim, obra: 'moveis', divisao: m.divisao ?? null,
@@ -194,7 +226,7 @@ export function juntarMaterial(casa, dados = meusDados(casa)) {
   }
 
   // Chapas da Mobila: os materiais que cada projeto usa. O número de chapas vem do corte da Mobila, por isso fica por preencher.
-  for (const [pid, info] of Object.entries(casa?.extensoes?.mobila?.projetos ?? {})) {
+  for (const [pid, info] of Object.entries(publicou.has('mobila') ? {} : casa?.extensoes?.mobila?.projetos ?? {})) {
     const proj = info?.projeto;
     if (!proj) continue;
     const usados = new Set();
@@ -255,7 +287,7 @@ export function calcular(casa, dados) {
   const porObra = {};
   const tot = { total: 0, semPreco: 0, semQuantidade: 0, comprado: 0, porComprar: 0 };
   for (const l of linhas) {
-    const p = precoDe(dados, l.chave);
+    const p = precoDe(dados, l.chave) ?? (l.precoApp != null ? { loja: null, preco: l.precoApp, escolhida: false } : null);
     l.preco = p?.preco ?? null;
     l.loja = p?.loja ?? null;
     l.lojaEscolhida = p?.escolhida ?? false;

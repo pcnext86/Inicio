@@ -2,6 +2,7 @@
 import * as N from './nucleo.js';
 import { disco, abrirFicheiro, guardarFicheiro } from './ficheiros.js';
 import { gerarPDF } from './pdf.js';
+import { novidades, mostrarAviso, marcarVisto, aoGravar } from './ligacoes.js';
 
 const E = {
   casa: null, textoCasa: null, soLeitura: false, aviso: null, caminho: null, mtime: null,
@@ -20,6 +21,7 @@ function aplicarCasa(texto, { manterDados = false } = {}) {
   const r = N.lerCasa(texto);
   E.casa = r.casa; E.textoCasa = texto; E.soLeitura = r.soLeitura; E.aviso = r.aviso; E.erro = null;
   if (!manterDados) {
+    E.vistosLig = null; // o que esta app já viu (CASA-FORMATO.md §6), por gravar
     E.dados = N.meusDados(r.casa);
     E.dados._revisaoLida = E.dados.revisaoPropria ?? 0;
     E.sujo = false;
@@ -85,12 +87,12 @@ async function gravar() {
   try {
     if (disco) {
       const r = await disco.ler(); // voltar a ler o disco antes de gravar
-      const f = N.fundirParaGravar(r.texto, E.dados);
+      const f = ligar(N.fundirParaGravar(r.texto, E.dados), r.texto);
       E.mtime = await disco.gravar(f.texto);
       aplicarCasa(f.texto);
       E.estado = `Gravado às ${new Date().toLocaleTimeString('pt-PT')} (revisão ${f.casa.revisao})` + (f.conflito ? ' · juntei com alterações de outra cópia desta app' : '');
     } else {
-      const f = N.fundirParaGravar(E.textoCasa, E.dados);
+      const f = ligar(N.fundirParaGravar(E.textoCasa, E.dados), E.textoCasa);
       aplicarCasa(f.texto);
       localStorage.setItem(LS_CASA, f.texto);
       guardarLocal();
@@ -102,6 +104,28 @@ async function gravar() {
     alert('Não gravei: ' + e.message);
   } finally { aGravar = false; }
   render();
+}
+
+// ---------- comunicação com as outras apps (CASA-FORMATO.md §6) ----------
+function memoriaLig() {
+  if (!E.casa) return null;
+  if (!E.vistosLig) return E.casa;
+  const l = E.casa.ligacoes || {};
+  return { ...E.casa, ligacoes: { ...l, apps: { ...(l.apps || {}), [N.APP]: E.vistosLig } } };
+}
+function ligar(f, textoDisco) {
+  const disco = JSON.parse(textoDisco);
+  aoGravar(f.casa, N.APP, { disco, memoria: memoriaLig() || disco, versao: N.VERSAO_APP, pedidos: [] });
+  f.texto = JSON.stringify(f.casa, null, 2) + '\n';
+  return f;
+}
+function avisoLig() {
+  const alvo = document.getElementById('lig'); const C = memoriaLig(); if (!alvo || !C) return;
+  const visto = (apps) => { const c = structuredClone(C); marcarVisto(c, N.APP, { referencia: E.casa, fontesApps: apps }); E.vistosLig = c.ligacoes.apps[N.APP]; };
+  mostrarAviso(alvo, novidades(C, N.APP), {
+    atualizar: (apps) => { visto(apps); E.estado = 'As quantidades e as tarefas já estão calculadas com o que as outras apps gravaram. Confira os itens novos sem preço.'; E.filtro.semPreco = true; E.aba = 'material'; mudou(); },
+    ignorar: (apps) => { visto(apps); mudou(); },
+  });
 }
 
 // No .exe, vê se outra app gravou o casa.json e volta a ler (as alterações desta app mantêm-se).
@@ -273,6 +297,7 @@ function render() {
     </div>
   </header>
   ${E.aviso ? `<div class="aviso">${h(E.aviso)}</div>` : ''}
+  <div id="lig"></div>
   <div class="resumo">
     <div><small>Total</small><b>${N.euro(r.totais.total)}</b></div>
     <div><small>Comprado</small><b>${N.euro(r.totais.comprado)}</b></div>
@@ -285,6 +310,7 @@ function render() {
     .map(([v, t]) => `<button data-a="aba" data-v="${v}" class="${E.aba === v ? 'ativa' : ''}">${t}</button>`).join('')}</nav>
   <main>${({ material: abaMaterial, totais: abaTotais, tarefas: abaTarefas, compras: abaCompras, lojas: abaLojas })[E.aba](r, tarefas)}</main>
   <footer>${h(E.estado)}</footer>`;
+  avisoLig();
   if (foco) document.getElementById(foco)?.focus();
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "orcamento-obras",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Orçamento e obras: junta o material de todas as apps da casa a partir do casa.json, com preços por loja, totais e tarefas pela ordem certa.",
   "main": "electron/main.cjs",
   "type": "module",
