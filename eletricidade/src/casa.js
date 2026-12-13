@@ -83,11 +83,13 @@ export function novasAlteracoes() {
     circuito: new Map(),
     // os meus dados em extensoes.eletricidade
     extensao: false,
+    // comunicação com as outras apps (vistos, respostas a pedidos): CASA-FORMATO.md §6
+    ligacoes: false,
   };
 }
 
 export const haAlteracoes = (a) =>
-  a.extensao || a.circuito.size > 0 || LISTAS.some((l) => a.meus[l].size > 0);
+  a.extensao || a.ligacoes || a.circuito.size > 0 || LISTAS.some((l) => a.meus[l].size > 0);
 
 // ------------------------------------------------------------------ edição (no documento em memória)
 

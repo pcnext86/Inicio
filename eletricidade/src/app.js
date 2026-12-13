@@ -3,15 +3,16 @@
 import {
   analisar, novasAlteracoes, haAlteracoes, guardarMeu, apagarMeu, atribuirCircuito, prepararGravacao, fundir,
   definirExtensao, extensao, eMeu, divisaoDe, movelDe, posNaParede, posPonto, posPlanta, paredeAB, comprimentoParede,
-  novoId, casaVazia, APP,
+  novoId, casaVazia, APP, serializar,
 } from './casa.js';
 import {
   TIPOS_CIRCUITO, TIPOS_PONTO, TIPOS_MEUS, ALTURA_OMISSAO, NO_TETO, SECCOES, DISJUNTORES, circuitoNovo, verificar,
   nomePonto, fmt, propostaAtribuicao, circuitosEmFalta, listaMaterial, gruposDiferenciais, posQuadro, sugestao, TENSAO,
 } from './regras.js';
+import { novidades, mostrarAviso, marcarVisto, aoGravar, juntarRespostas, responder, pedidosPara } from './ligacoes.js';
 import { abrirDestino, escolherCaminho, escolherFicheiro, plataforma, descarregar, CAMINHO_WINDOWS } from './ficheiros.js';
 
-export const VERSAO = '0.1.0';
+export const VERSAO = '0.2.0';
 const $ = (s, e = document) => e.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const CORES = ['#e03131', '#1971c2', '#2f9e44', '#f08c00', '#9c36b5', '#0c8599', '#c2255c', '#5c940d', '#e8590c', '#3b5bdb', '#862e9c', '#087f5b'];
@@ -38,6 +39,7 @@ async function abrir(destino) {
       est.avisosLeitura = [`Ainda não existe ${destino.descricao}. Ao gravar crio-o (a Mobila e a app de planta vão juntar-lhe os seus dados).`];
     } else {
       const a = analisar(r.texto);
+      est.lido = analisar(r.texto).doc;
       est.doc = a.doc; est.soLeitura = a.soLeitura; est.avisosLeitura = a.avisos; est.marca = r.marca;
       if (destino.importado) {
         // Ficheiro importado (só leitura de origem): ao gravar substitui o casa.json desta app.
@@ -60,6 +62,7 @@ async function recarregar(silencioso = false) {
     const r = await est.destino.ler();
     if (!r.existe) return;
     const a = analisar(r.texto);
+    est.lido = analisar(r.texto).doc;
     const antes = est.doc?.revisao;
     if (haAlteracoes(est.alt) && est.doc) {
       const f = fundir(a.doc, est.doc, est.alt);
@@ -81,6 +84,7 @@ async function gravar() {
     if (!destino || !destino.podeGravar) destino = abrirDestino();
     if (!destino) { // browser sem File System Access
       const r = prepararGravacao(null, est.doc, est.alt, VERSAO);
+      posFusao(r, null);
       descarregar('casa.json', r.texto);
       est.doc = r.doc; est.alt = novasAlteracoes();
       msg('casa.json descarregado. Copia-o para Z:\\Claude\\Casa\\casa.json.', 'info');
@@ -89,7 +93,10 @@ async function gravar() {
     // Antes de gravar, voltar a ler o disco e juntar (regra 6).
     const disco = est.substituir ? { existe: false, texto: null } : await destino.ler();
     const r = prepararGravacao(disco.existe ? disco.texto : null, est.doc, est.alt, VERSAO);
+    const resp = posFusao(r, disco.existe ? analisar(disco.texto).doc : null);
     const g = await destino.gravar(r.texto);
+    est.lido = analisar(r.texto).doc;
+    if (resp) msg(resp, 'ok');
     est.doc = r.doc; est.alt = novasAlteracoes(); est.marca = g?.marca ?? null; est.substituir = false;
     if (destino !== est.destino) { est.destino = destino; }
     r.avisos.forEach((t) => msg(t, 'aviso'));
@@ -99,6 +106,50 @@ async function gravar() {
   } finally {
     est.aGravar = false; render();
   }
+}
+
+// ------------------------------------------------------------------ comunicação com as outras apps (CASA-FORMATO.md §6)
+
+/** Depois da fusão e antes de escrever: respostas a pedidos, vistos e material para o Orçamento. */
+function posFusao(r, discoDoc) {
+  const doc = r.doc;
+  juntarRespostas(doc, est.doc, APP);
+  // Pedidos de circuito já resolvidos: respondo sozinho.
+  const feitos = [];
+  for (const p of pedidosPara(doc, APP)) {
+    if (p.estado !== 'aberto' || p.tipo !== 'circuito' || !(p.ref || []).length) continue;
+    const pts = p.ref.map((id) => doc.eletrico.pontos.find((x) => x.id === id)).filter((x) => !x || x.tipo !== 'passa_cabos');
+    if (pts.some((x) => !x || !x.circuito)) continue;
+    const nomes = [...new Set(pts.map((x) => doc.eletrico.circuitos.find((c) => c.id === x.circuito)?.nome || x.circuito))];
+    responder(doc, p.id, APP, 'feito', 'Circuito: ' + nomes.join(', '));
+    feitos.push(p.titulo);
+  }
+  const ext = extensao(doc);
+  const precos = ext.precos || {};
+  const m = listaMaterial(doc, verificar(doc), precos);
+  aoGravar(doc, APP, {
+    disco: discoDoc || JSON.parse(JSON.stringify(doc)), memoria: est.doc, versao: VERSAO, pedidos: [],
+    material: m.linhas.map((l) => ({ codigo: 'el-' + l.artigo.toLowerCase().replace(/[^a-z0-9]+/g, '-'), descricao: l.artigo, unidade: l.unidade, quantidade: l.qtd, categoria: 'eletricidade', grupo: l.grupo, precoUnit: precos[l.artigo] != null ? +precos[l.artigo] : null, nota: m.estimado && l.grupo === 'Cabo' ? 'Comprimento estimado' : '' })),
+  });
+  r.texto = serializar(doc);
+  return feitos.length ? `Respondi a ${feitos.length} pedido(s) de circuito: ${feitos.join('; ')}.` : '';
+}
+
+function avisoLigacoes() {
+  const alvo = $('#lig-el'); if (!alvo || !est.doc) return;
+  const nov = novidades(est.lido || est.doc, APP);
+  mostrarAviso(alvo, nov, {
+    atualizar: (apps) => {
+      marcarVisto(est.doc, APP, { referencia: est.lido || est.doc, fontesApps: apps });
+      est.alt.ligacoes = true;
+      if (est.soLeitura) { render(); return; }
+      // Dar seguimento: circuitos em falta para divisões novas e circuito para os pontos novos.
+      if (circuitosEmFalta(est.doc).length) criarSugeridos(); else atribuirAuto();
+    },
+    ignorar: (apps) => { marcarVisto(est.doc, APP, { referencia: est.lido || est.doc, fontesApps: apps }); est.alt.ligacoes = true; alterado(); },
+    responder: (p, estado, texto) => { responder(est.doc, p.id, APP, estado, texto); est.alt.ligacoes = true; alterado(); },
+    abrirPedido: (p) => { const id = (p.ref || []).find((x) => pontos().some((q) => q.id === x)); if (id) { est.selecionado = { tipo: 'ponto', id }; est.separador = 'planta'; est.filtroDiv = ''; render(); } },
+  });
 }
 
 let temporizador = null;
@@ -646,8 +697,9 @@ function render() {
   const tabs = [['planta', 'Planta'], ['pontos', `Pontos (${pontos().length})`], ['circuitos', `Circuitos (${circuitos().length})`], ['quadro', 'Quadro e unifilar'], ['material', 'Material e orçamento'], ['verificacao', `Verificação${ver.erros ? ` <b class="n erro">${ver.erros}</b>` : ''}${ver.avisos ? ` <b class="n aviso">${ver.avisos}</b>` : ''}`]];
   const vista = { planta: vistaPlanta, pontos: vistaPontos, circuitos: vistaCircuitos, quadro: vistaQuadro, material: vistaMaterial, verificacao: vistaVerificacao }[est.separador](ver);
   const scroll = $('.vista')?.scrollTop || 0;
-  c.innerHTML = `<nav class="tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" class="${k === est.separador ? 'ativo' : ''}">${n}</button>`).join('')}</nav><div class="vista">${vista}</div>`;
+  c.innerHTML = `<div id="lig-el"></div><nav class="tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" class="${k === est.separador ? 'ativo' : ''}">${n}</button>`).join('')}</nav><div class="vista">${vista}</div>`;
   const v = $('.vista'); if (v) v.scrollTop = scroll;
+  avisoLigacoes();
 }
 
 // ------------------------------------------------------------------ eventos
