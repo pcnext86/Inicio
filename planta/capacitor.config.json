@@ -1,0 +1,8 @@
+{
+  "appId": "pt.planta.app",
+  "appName": "Planta",
+  "webDir": "www",
+  "android": { "allowMixedContent": true },
+  "server": { "cleartext": true, "androidScheme": "https" },
+  "plugins": { "CapacitorHttp": { "enabled": true } }
+}

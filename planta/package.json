@@ -1,0 +1,57 @@
+{
+  "name": "planta",
+  "version": "0.1.0",
+  "description": "Planta: desenha as divisões da casa (pisos, paredes com espessura, portas e janelas, pé-direito) em 2D e 3D e grava-as no casa.json partilhado.",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "author": "Sergio",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "web": "npm run build && npx --yes http-server www -p 8080 -c-1",
+    "exe": "npm run build && electron-builder --win portable",
+    "apk": "npm run build && npx cap sync android && cd android && ./gradlew assembleDebug",
+    "apk:win": "npm run build && npx cap sync android && cd android && gradlew.bat assembleDebug",
+    "zip": "npm run exe && cd dist && rm -f Planta-${npm_package_version}-windows.zip && zip -j Planta-${npm_package_version}-windows.zip Planta-${npm_package_version}-portable.exe"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.4.0",
+    "@capacitor/cli": "^7.4.0",
+    "@capacitor/core": "^7.4.0",
+    "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/share": "^7.0.4",
+    "electron": "^38.0.0",
+    "electron-builder": "^26.0.0",
+    "esbuild": "^0.25.0",
+    "three": "0.170.0"
+  },
+  "build": {
+    "appId": "pt.planta.app",
+    "productName": "Planta",
+    "files": [
+      "electron/**",
+      "www/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "Planta-${version}-portable.exe"
+    }
+  },
+  "dependencies": {}
+}
