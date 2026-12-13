@@ -121,7 +121,7 @@ export function descarregar(nome, texto) {
  * Lê JSON de um endereço (Casa 3D). No .exe o pedido sai do processo principal (sem limites de CORS);
  * no Android vai pelo CapacitorHttp (ativado no capacitor.config.json); no browser é um fetch normal.
  */
-export async function buscarJSON(url, ms = 8000) {
+export async function buscarJSON(url, ms = 8000, chave = '') {
   if (electron() && window.casaFS.buscar) {
     const r = await window.casaFS.buscar(url, ms);
     if (!r.ok) throw new Error(r.erro || `O servidor respondeu ${r.estado}.`);
@@ -130,7 +130,10 @@ export async function buscarJSON(url, ms = 8000) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), ms);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { Accept: 'application/json' } });
+    const headers = { Accept: 'application/json' };
+    if (chave) headers['X-Planta'] = chave;
+    const r = await fetch(url, { signal: ctl.signal, headers });
+    if (r.status === 401 || r.status === 403) throw new Error(chave ? `A Casa 3D recusou a chave (${r.status}).` : `A Casa 3D pede a chave X-Planta (${r.status}).`);
     if (!r.ok) throw new Error(`O servidor respondeu ${r.status}.`);
     return await r.json();
   } catch (e) {

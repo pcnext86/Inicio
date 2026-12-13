@@ -64,3 +64,46 @@ test('não substitui divisões já existentes', () => {
   const vazio = casaVazia();
   assert.equal(aplicarImportacao(vazio, novasAlteracoes(), divisoes).novas.length, 3);
 });
+
+// Forma real da Casa 3D (vista no painel em dez. 2026): retângulos x/y/w/h em metros e aberturas soltas com x, y, o, larg, piso.
+const REAL = {
+  planta: {
+    altura: 1.4,
+    divisoes: [
+      { id: 'patio', nome: 'Pátio', x: 0, y: 0, w: 6.76, h: 8.42, exterior: true, piso: 'Cave', luzes: [] },
+      { id: 'lav', nome: 'Lavandaria', x: 6.76, y: 4, w: 3, h: 3, exterior: false, piso: 'Cave' },
+      { id: 'sala', nome: 'Sala', x: 20, y: 0, w: 5, h: 4, exterior: false, piso: 'Rés-do-chão' },
+      { id: 'escrit', nome: 'Escritório', x: 25, y: 0, w: 3, h: 4, exterior: false, piso: 'Rés-do-chão' },
+      { id: 'quarto', nome: 'Quarto', x: 40, y: 1, w: 4, h: 3, exterior: false, piso: '1º Piso' },
+    ],
+    aberturas: [
+      { id: 'pt_escrit', tipo: 'porta', x: 25, y: 2, o: 'V', larg: 1.0, piso: 'Rés-do-chão' },
+      { id: 'jn_lav_o', tipo: 'janela', x: 6.76, y: 5.9, o: 'V', larg: 1.1, piso: 'Cave' },
+      { id: 'pas_sala', tipo: 'passagem', x: 22.5, y: 4, o: 'H', larg: 2.2, piso: 'Rés-do-chão' },
+    ],
+  },
+};
+
+test('forma real: larguras, passagens como vão, porta nas duas divisões, pisos empilhados', () => {
+  const { divisoes, relatorio } = converterCasa3D(REAL);
+  assert.equal(relatorio.lidas, 5);
+  assert.deepEqual(relatorio.ignoradas, []);
+  const ab = (id) => divisoes.flatMap((d) => d.paredes.flatMap((p) => p.aberturas)).filter((a) => a.planta === id);
+  // porta entre a sala e o escritório: nas duas paredes, com 1000 mm, centrada em y = 2 m
+  const pe = ab('pt_escrit');
+  assert.equal(pe.length, 2);
+  assert.ok(pe.every((a) => a.largura === 1000 && a.tipo === 'porta'));
+  assert.deepEqual(pe.map((a) => a.id).sort(), ['escrit/p4/pt_escrit', 'sala/p2/pt_escrit']);
+  assert.equal(pe.find((a) => a.id.startsWith('sala')).x, 1500);
+  assert.equal(pe.find((a) => a.id.startsWith('escrit')).x, 1500); // p4 sobe: de y=4 a y=0
+  // janela entre a lavandaria e o pátio exterior: também nas duas
+  assert.ok(ab('jn_lav_o').every((a) => a.largura === 1100 && a.peitoril === 900));
+  const pas = ab('pas_sala');
+  assert.equal(pas.length, 1);
+  assert.equal(pas[0].tipo, 'vao'); assert.equal(pas[0].largura, 2200); assert.equal(pas[0].x, 1400);
+  // pisos: cave por baixo, empilhados por cima do rés-do-chão
+  const doc = casaVazia(), alt = novasAlteracoes();
+  aplicarImportacao(doc, alt, divisoes);
+  const ps = doc.extensoes.planta.pisos;
+  assert.deepEqual(ps.map((p) => [p.nome, p.cota, p.dx, p.dy]), [['Cave', -2900, 20000, 0], ['Rés-do-chão', 0, 0, 0], ['1º Piso', 2900, -20000, -1000]]);
+});

@@ -10,7 +10,7 @@ import { contornoGlobal, paredeGeom, area, perimetro, verificarDivisao, espessur
 import { abrirDestino, escolherCaminho, escolherFicheiro, plataforma, descarregar, buscarJSON, lerFicheiroJSON, CAMINHO_WINDOWS } from './ficheiros.js';
 import { Vista2D } from './vista2d.js';
 
-export const VERSAO = '0.1.2';
+export const VERSAO = '0.1.3';
 export const NOME_APP = 'Planta divisões';
 const $ = (s, e = document) => e.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -232,7 +232,7 @@ async function importarCasa3D(origem) {
     } else {
       const url = localStorage.getItem('planta.casa3d') || URL_CASA3D;
       avisar('A ler a Casa 3D…', 'info', 2500);
-      resposta = await buscarJSON(url);
+      resposta = await buscarJSON(url, 8000, PLAT === 'windows' ? '' : localStorage.getItem('planta.chave3d') || '');
     }
   } catch (e) {
     avisar(e.message + ' Podes gravar a resposta num ficheiro e usar "Importar de ficheiro".', 'erro', 12000);
@@ -675,10 +675,15 @@ function montar() {
   $('#b-importar').onclick = () => mostrarDialogo(`<h2>Importar da Casa 3D</h2>
     <p>Lê a planta da Casa 3D (só leitura) e junta as divisões que ainda não existem no casa.json. As que já existem ficam como estão.</p>
     <label>Endereço <input id="url3d" value="${esc(localStorage.getItem('planta.casa3d') || URL_CASA3D)}"></label>
+    ${PLAT === 'windows'
+    ? '<p class="nota">A chave vai do ficheiro C:\\Users\\&lt;utilizador&gt;\\casa3d-token.json.</p>'
+    : `<label>Chave X-Planta (fica só neste aparelho) <input id="chave3d" type="password" autocomplete="off" value="${esc(localStorage.getItem('planta.chave3d') || '')}"></label>`}
     <div class="botoes"><button data-acao="fechar">Cancelar</button><button data-acao="ficheiro">Importar de ficheiro…</button><button class="primario" data-acao="rede">Ler da Casa 3D</button></div>`,
   (a, fundo) => {
     const u = fundo.querySelector('#url3d')?.value.trim();
     if (u) localStorage.setItem('planta.casa3d', u);
+    const k = fundo.querySelector('#chave3d');
+    if (k) { if (k.value.trim()) localStorage.setItem('planta.chave3d', k.value.trim()); else localStorage.removeItem('planta.chave3d'); }
     if (a === 'rede') importarCasa3D('rede');
     if (a === 'ficheiro') importarCasa3D('ficheiro');
   });

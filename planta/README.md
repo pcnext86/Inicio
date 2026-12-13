@@ -33,7 +33,10 @@ e mostra o que encontrou antes de juntar. **Nunca escreve na Casa 3D.**
   O que não perceber aparece numa lista, em vez de ser inventado.
 - **Chave**: a Casa 3D pede autenticação. A Planta (no .exe) manda o cabeçalho `X-Planta` com a chave escrita em
   `C:\Users\<utilizador>\casa3d-token.json` (`{"token": "…"}`; opcional `"cabecalho"` e `"prefixo"`). A chave só abre o
-  `GET /api/casa3d` e nunca chega à janela da app.
+  `GET /api/casa3d` e nunca chega à janela da app. No Android escreve-se uma vez no diálogo de importação (fica só nesse aparelho).
+- Forma real da Casa 3D: divisões `x, y, w, h` (m) com `piso`; aberturas soltas `x, y, o (H/V), larg, piso`. Uma porta entre duas
+  divisões fica nas duas paredes; "passagem" entra como vão. Sem alturas na Casa 3D: portas 2050 mm, janelas 1200 mm com peitoril 900.
+  Os pisos, lado a lado na Casa 3D, ficam empilhados (cota e deslocamento automáticos, editáveis).
 - Sem rede (ou se a resposta tiver outra forma), grava a resposta num ficheiro e usa “Importar de ficheiro…”.
 
 ## Regras do casa.json que a Planta cumpre
@@ -45,7 +48,7 @@ e mostra o que encontrou antes de juntar. **Nunca escreve na Casa 3D.**
   para os móveis não saírem do sítio.
 - **Antes de gravar volta a ler o disco** e reaplica só as divisões que mudaste por cima da versão mais recente.
   Grava em `casa.json.tmp`, guarda a anterior em `casa.json.bak` e muda o nome. `revisao` += 1,
-  `atualizado`, `atualizadoPor = "Planta divisões 0.1.2"`.
+  `atualizado`, `atualizadoPor = "Planta divisões 0.1.3"`.
 - Nos móveis só mexe em campos partilhados: se apagares uma divisão, os móveis dela ficam “por colocar”
   (`divisao`, `parede`, `distancia`, `pos` a `null`). Recalcula `posPlanta` (campo calculado) dos móveis e pontos das divisões que mudaste.
 - Vigia o ficheiro: se outra app gravar, relê-o (ou, com alterações por gravar, junta-as ao gravar).
@@ -67,7 +70,7 @@ npm install
 npm test          # casa.json (fusão, regras de convivência, ids), geometria e importação da Casa 3D
 npm run build     # junta tudo em www/app.js
 npm run web       # http://localhost:8080 (http://localhost:8080/?exemplo abre o exemplo)
-npm run zip       # dist/PlantaDivisoes-0.1.2-windows.zip com o .exe portátil
+npm run zip       # dist/PlantaDivisoes-0.1.3-windows.zip com o .exe portátil
 npm run apk       # android/app/build/outputs/apk/debug/app-debug.apk (precisa do Android SDK)
 ```
 

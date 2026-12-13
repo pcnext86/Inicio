@@ -3,7 +3,7 @@
 // O leitor aceita várias formas de descrever as divisões (retângulo x/y/largura/comprimento ou lista de pontos)
 // e as aberturas (dentro de cada divisão ou numa lista à parte), e diz o que não conseguiu perceber.
 
-import { APP, guardarDivisao, idsUsados, slug } from './casa.js';
+import { APP, guardarDivisao, idsUsados, slug, extensao, guardarPisos, LAJE } from './casa.js';
 import { pt, caixa, areaComSinal, contornoGlobal, paredeGeom, projetar } from './geometria.js';
 
 export const URL_CASA3D = 'http://192.168.1.104:6082/api/casa3d';
@@ -75,7 +75,7 @@ function aberturasSoltas(planta) {
 function tipoAbertura(a, omissao) {
   const t = String(a.tipo ?? a.type ?? a.kind ?? omissao ?? '').toLowerCase();
   if (/jan|win/.test(t)) return 'janela';
-  if (/v[aã]o|open|arco/.test(t)) return 'vao';
+  if (/v[aã]o|open|arco|passag|abert/.test(t)) return 'vao';
   if (/port|door/.test(t)) return 'porta';
   const id = String(a.id ?? '').toLowerCase();
   if (/^(jn|jan|win)/.test(id)) return 'janela';
@@ -149,8 +149,11 @@ export function converterCasa3D(resposta) {
   for (const a of aberturasSoltas(planta)) {
     const ref = texto(a.divisao, a.divisão, a.room, a.sala, a.comodo);
     let alvo = ref ? divisoes.filter((d) => d.id === ref || d.nome === ref || d.origem.idOriginal === ref) : [];
-    if (!alvo.length) alvo = divisoes;
-    if (colocarAbertura(alvo, a, a._tipo, mm, ignoradas)) nAb++;
+    if (!alvo.length) {
+      const piso = texto(a.piso, a.floor, a.andar);
+      alvo = piso ? divisoes.filter((d) => (d.piso || '') === piso) : divisoes;
+    }
+    nAb += colocarAbertura(alvo, a, a._tipo, mm, ignoradas) ? 1 : 0;
   }
   for (const d of divisoes) for (const p of d.paredes) p.aberturas.sort((x, y) => x.x - y.x);
   return { divisoes, relatorio: { lidas: divisoes.length, aberturas: nAb, ignoradas } };
@@ -160,8 +163,8 @@ export function converterCasa3D(resposta) {
 function colocarAbertura(alvo, a, tipoOmissao, mm, ignoradas) {
   const divs = Array.isArray(alvo) ? alvo : [alvo];
   const tipo = tipoAbertura(a, tipoOmissao);
-  const largura = num(a.largura, a.width, a.w, a.l);
-  const altura = num(a.altura, a.height, a.h);
+  const largura = num(a.largura, a.larg, a.width, a.w, a.l);
+  const altura = num(a.altura, a.alt, a.height, a.h);
   const peitoril = num(a.peitoril, a.sill, a.peitorial, a.elevacao, a.z0);
   const L = largura !== undefined ? mm(largura) : tipo === 'janela' ? 1000 : 800;
   const H = altura !== undefined ? mm(altura) : tipo === 'janela' ? 1200 : 2050;
@@ -177,27 +180,44 @@ function colocarAbertura(alvo, a, tipoOmissao, mm, ignoradas) {
     x = mm(ao);
     if (a.centro === true || a.center === true) x -= L / 2;
   } else {
-    // posição na planta (centro da abertura): procura a parede mais próxima
+    // posição na planta (centro da abertura): procura a parede mais próxima. Uma porta entre duas divisões fica
+    // nas duas paredes (cada uma com o seu id), para o vão aparecer dos dois lados.
     const px = num(a.x, a.cx, a.posX), py = num(a.y, a.cy, a.posY, a.z);
     if (px === undefined || py === undefined) { ignoradas.push(`Abertura "${idOrig}": sem parede nem posição que eu perceba.`); return false; }
     const P = { x: mm(px), y: mm(py) };
-    let melhor = null;
+    const ori = String(a.o ?? a.orientacao ?? a.orientation ?? '').toUpperCase();
+    const cand = [];
     for (const d of divs) {
       const G = contornoGlobal(d);
       for (let k = 0; k < G.length; k++) {
         const g = paredeGeom(d, k, G);
+        if (ori === 'H' && Math.abs(g.u.y) > 0.3) continue;
+        if (ori === 'V' && Math.abs(g.u.x) > 0.3) continue;
         const pr = projetar(P, g.a, g.b);
-        if (!melhor || pr.distancia < melhor.dist) melhor = { dist: pr.distancia, div: d, i: k, d: pr.d };
+        cand.push({ dist: pr.distancia, div: d, i: k, d: pr.d });
       }
     }
-    if (!melhor || melhor.dist > 600) { ignoradas.push(`Abertura "${idOrig}": nenhuma parede perto da posição indicada.`); return false; }
-    div = melhor.div; i = melhor.i; x = melhor.d - L / 2;
+    cand.sort((p, q) => p.dist - q.dist);
+    if (!cand.length || cand[0].dist > 600) { ignoradas.push(`Abertura "${idOrig}": nenhuma parede perto da posição indicada.`); return false; }
+    const juntas = cand.filter((c) => c.dist <= Math.max(150, cand[0].dist + 50));
+    const usadas = new Set();
+    let ok = false;
+    for (const c of juntas) {
+      if (usadas.has(c.div.id)) continue;
+      usadas.add(c.div.id);
+      ok = porNaParede(c.div, c.i, c.d - L / 2) || ok;
+    }
+    return ok;
   }
+  return porNaParede(div, i, x);
+
+  function porNaParede(div, i, x) {
   const par = div.paredes[i];
   const id = `${par.id}/${idOrig}`;
   if (div.paredes.some((p) => p.aberturas.some((q) => q.id === id))) return false;
-  par.aberturas.push({ id, tipo, x: Math.round(Math.max(0, x)), largura: L, altura: H, peitoril: tipo === 'porta' && peitoril === undefined ? 0 : S, planta: idOrig });
+  par.aberturas.push({ id, tipo, x: Math.round(Math.max(0, x)), largura: L, altura: H, peitoril: tipo === 'janela' ? S : peitoril !== undefined ? S : 0, planta: idOrig });
   return true;
+  }
 }
 
 /**
@@ -212,5 +232,46 @@ export function aplicarImportacao(doc, alt, divisoes) {
     guardarDivisao(doc, alt, JSON.parse(JSON.stringify(d)));
     novas.push(d.id);
   }
+  if (novas.length) alinharPisos(doc, alt);
   return { novas, existentes };
+}
+
+/** Ordem de um piso pelo nome: cave por baixo, rés-do-chão, 1.º, 2.º…, sótão no topo. */
+export function ordemPiso(nome) {
+  const n = String(nome || '').toLowerCase();
+  if (/cave|sub-?solo|garagem/.test(n)) return -1;
+  if (/r[ée]s|t[ée]rreo/.test(n)) return 0;
+  if (/s[óo]t[ãa]o|águas-furtadas|aguas/.test(n)) return 99;
+  const m = /(\d+)/.exec(n);
+  return m ? +m[1] : 0;
+}
+
+/**
+ * Na Casa 3D os pisos estão lado a lado na planta. Se a Planta ainda não tem pisos configurados, empilha-os:
+ * ordena-os pelo nome, dá-lhes cota (pé-direito + laje) e um deslocamento que põe cada piso por cima do rés-do-chão
+ * (alinhando os cantos das caixas). Tudo fica editável no painel do piso.
+ */
+export function alinharPisos(doc, alt) {
+  if (Array.isArray(extensao(doc).pisos) && extensao(doc).pisos.length) return false;
+  const porPiso = new Map();
+  for (const d of doc.divisoes || []) {
+    const G = contornoGlobal(d);
+    if (!G.length) continue;
+    const k = d.piso || '';
+    const c = caixa(G);
+    const b = porPiso.get(k) || { x0: Infinity, y0: Infinity, pe: 0 };
+    b.x0 = Math.min(b.x0, c.x0); b.y0 = Math.min(b.y0, c.y0); b.pe = Math.max(b.pe, +d.peDireito || 2600);
+    porPiso.set(k, b);
+  }
+  if (porPiso.size < 2) return false;
+  const nomes = [...porPiso.keys()].sort((a, b) => ordemPiso(a) - ordemPiso(b));
+  const ref = nomes.find((n) => ordemPiso(n) === 0) ?? nomes[0];
+  const R = porPiso.get(ref);
+  // cotas: rés-do-chão (ou o primeiro) a 0, os de cima a somar, os de baixo a descer
+  const cota = new Map([[ref, 0]]);
+  const iR = nomes.indexOf(ref);
+  for (let i = iR + 1; i < nomes.length; i++) cota.set(nomes[i], cota.get(nomes[i - 1]) + porPiso.get(nomes[i - 1]).pe + LAJE);
+  for (let i = iR - 1; i >= 0; i--) cota.set(nomes[i], cota.get(nomes[i + 1]) - porPiso.get(nomes[i]).pe - LAJE);
+  guardarPisos(doc, alt, nomes.map((n) => ({ nome: n, cota: cota.get(n), dx: R.x0 - porPiso.get(n).x0, dy: R.y0 - porPiso.get(n).y0 })));
+  return true;
 }
