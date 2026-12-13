@@ -1,6 +1,6 @@
 {
   "name": "planta",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Planta: desenha as divisões da casa (pisos, paredes com espessura, portas e janelas, pé-direito) em 2D e 3D e grava-as no casa.json partilhado.",
   "main": "electron/main.cjs",
   "type": "module",
@@ -13,8 +13,8 @@
     "web": "npm run build && npx --yes http-server www -p 8080 -c-1",
     "exe": "npm run build && electron-builder --win portable",
     "apk": "npm run build && npx cap sync android && cd android && ./gradlew assembleDebug",
-    "apk:win": "npm run build && npx cap sync android && cd android && gradlew.bat assembleDebug",
-    "zip": "npm run exe && cd dist && rm -f Planta-${npm_package_version}-windows.zip && zip -j Planta-${npm_package_version}-windows.zip Planta-${npm_package_version}-portable.exe"
+    "apk:win": "npm run build && npx cap sync android && cd android && .\\gradlew.bat assembleDebug",
+    "zip": "npm run exe && node scripts/zip.mjs"
   },
   "devDependencies": {
     "@capacitor/android": "^7.4.0",

@@ -10,7 +10,7 @@ import { contornoGlobal, paredeGeom, area, perimetro, verificarDivisao, espessur
 import { abrirDestino, escolherCaminho, escolherFicheiro, plataforma, descarregar, buscarJSON, lerFicheiroJSON, CAMINHO_WINDOWS } from './ficheiros.js';
 import { Vista2D } from './vista2d.js';
 
-export const VERSAO = '0.1.0';
+export const VERSAO = '0.1.1';
 const $ = (s, e = document) => e.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const fmt = (v, d = 0) => Number(v || 0).toLocaleString('pt-PT', { maximumFractionDigits: d, minimumFractionDigits: d });
