@@ -98,7 +98,7 @@ function etiqueta(texto, destaque) {
 function peca(p, etiquetas) {
   const g = new THREE.Group();
   g.name = p.id;
-  g.position.set(p.x, 0, p.z);
+  g.position.set(p.x, p.elevacao || 0, p.z);
   g.rotation.y = THREE.MathUtils.degToRad(p.rot);
   const w = p.largura, d = p.profundidade, h = p.altura;
   const cor = new THREE.Color(p.cor).getHex();
@@ -179,7 +179,8 @@ function peca(p, etiquetas) {
     caixa(g, t, 0.01, d, -w / 2 - t / 2, 0.006, 0, COR_POR_MEDIDA);
   }
   if (etiquetas) {
-    const e = etiqueta(p.nome + (p.por_medida ? '\npor medida' : ''), false);
+    const sub = p.app ? `\n${p.app === 'mobila' ? 'Mobila' : p.app}${p.fixo ? ' · fixo' : ''}` : p.por_medida ? '\npor medida' : '';
+    const e = etiqueta(p.nome + sub, false);
     e.position.set(0, h + 0.3, 0);
     g.add(e);
   }
@@ -212,7 +213,7 @@ export function construirSala(grupo, div, resultado, { etiquetas = true } = {}) 
     const r = rectParede(+ab.parede, +ab.posicao, +ab.posicao + +ab.largura, 0, +ab.largura, W, L);
     caixa(grupo, r.w, 0.004, r.d, r.x + r.w / 2, 0.003, r.z + r.d / 2, 0x4d99ff, 0.35);
   }
-  for (const p of resultado.colocadas || []) grupo.add(peca(p, etiquetas));
+  for (const p of [...(resultado.colocadas || []), ...(resultado.extra || [])]) grupo.add(peca(p, etiquetas));
   return paredes;
 }
 

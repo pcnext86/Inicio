@@ -20,6 +20,30 @@ Usa a mesma base do Mobila: **Three.js + WebXR**, **Capacitor** para Android e *
    Se uma peça de catálogo não couber, o Decorador encolhe-a e passa-a a "por medida".
 5. **Enviar ao Mobila**: cria `<nome>.mobila.json`. No Mobila: **Abrir** e escolher o ficheiro.
 
+## A casa partilhada: `casa.json`
+
+O Decorador lê e grava o `casa.json` comum às apps da casa (planta, Mobila, Eletricidade...), seguindo as regras
+de [docs/CASA-FORMATO.md](docs/CASA-FORMATO.md).
+
+1. **Casa** abre o `casa.json`. No Windows vai direto a `Z:\Claude\Casa\casa.json` (se não existir, pergunta onde está).
+   No Android usa `Documentos/Casa/casa.json`. No Chrome/Edge do PC escolhes o ficheiro.
+2. Escolhes a **divisão**. As medidas, as portas e as janelas vêm da planta e ficam só para leitura.
+3. Os móveis do **Mobila** e de outras apps que já estão na divisão ficam onde estão: o Decorador contorna-os,
+   respeitando o espaço livre à frente deles, e não duplica o que já existe (ex.: não põe outra secretária).
+   Os que estão **por colocar** aparecem na lista. Com "pôr aqui", o Decorador escolhe-lhes uma parede
+   (módulos do mesmo projeto ficam lado a lado, como no Mobila). Com "mudar de sítio", reposiciona-os.
+4. **Gravar na casa**:
+   - volta a ler o ficheiro e junta as alterações à versão mais recente;
+   - substitui só os móveis do Decorador dessa divisão (`mov-decorador-<divisão>-<peça>`);
+   - nos móveis das outras apps só preenche `divisao`, `parede`, `distancia`, `pos` e `rotacao`, e recalcula
+     `posPlanta` e a `pos` dos pontos elétricos que estão nesses móveis (o `circuito` fica como está);
+   - não toca em divisões, eletricidade, água nem extensões das outras apps;
+   - grava em `casa.json.tmp`, guarda a anterior em `casa.json.bak` e só troca se ninguém gravou entretanto
+     (senão volta a juntar e tenta de novo);
+   - se o ficheiro for de uma versão do formato mais nova, abre só para leitura.
+5. As escolhas do Decorador (tipo de divisão, descrição, peças) ficam em `extensoes.decorador.divisoes.<divisão>`.
+6. As peças que o Decorador marcou **por medida** levam `"porMedida": true`, para o Mobila as poder ir buscar.
+
 ## Formato para o Mobila
 
 É o formato de projeto do próprio Mobila 0.10.0 (`{ name, materials, modules }`), com um bloco extra `decorador`
@@ -53,7 +77,7 @@ npm run web       # abre em http://localhost:8080
 ## Windows (.exe portátil)
 
 ```bash
-npm run exe       # cria dist/Decorador-0.1.0-portable.exe
+npm run exe       # cria dist/Decorador-0.2.0-portable.exe
 ```
 
 ## Android (.apk)
@@ -86,9 +110,12 @@ src/motor.js      motor de disposição (sem DOM, testável no Node)
 src/mobila.js     exportação para o Mobila
 src/sala3d.js     divisão e mobília em Three.js
 src/vr.js         VR e realidade mista (WebXR)
+src/casa.js       casa.json: conversões e fusão segura
+src/armazemCasa.js onde está o casa.json e como se grava em cada plataforma
 src/app.js        interface
 src/ficheiros.js  guardar e abrir (Android, Windows, browser)
 electron/         janela do .exe
 android/          projeto Android (Capacitor)
 exemplos/         ficheiros .mobila.json de exemplo
+docs/             formato do casa.json
 ```

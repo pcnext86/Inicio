@@ -49,3 +49,6 @@ main{flex:1;display:flex;flex-direction:column;min-width:0}
   main{height:55vh;flex:none}
   header .hbtn button{padding:6px 9px}
 }
+.tag.ext{background:#e7f5ff;color:#1864ab;border-color:#a5d8ff}
+.grp.casa{background:#f1f8ff;border:1px solid #d0ebff;border-radius:8px;padding:8px 10px;margin-bottom:6px}
+input:disabled,select:disabled{background:#f1f3f5;color:#495057}

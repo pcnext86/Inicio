@@ -1,6 +1,6 @@
 {
   "name": "decorador",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Decorador: projeta a mobília de uma divisão e envia as peças por medida ao Mobila.",
   "main": "electron/main.cjs",
   "type": "module",

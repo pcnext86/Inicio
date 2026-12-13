@@ -73,11 +73,26 @@ export class Motor {
         return this.rectParede(+a.parede, p0, p0 + +a.largura + 2 * MARGEM_PORTA, 0, +a.largura);
       });
 
+    // móveis de outras apps já colocados nesta divisão: obstáculos fixos (com espaço livre à frente)
+    for (const f of div.fixas || []) {
+      const fp = r2(f.rx, f.rz, f.rw, f.rd);
+      const cl = f.cl ? r2(f.cl.x, f.cl.z, f.cl.w, f.cl.d) : vazio();
+      this.colocadas.push({ id: f.id, nome: f.nome, fixa: true, externo: true, parede: -1, _fp: fp, _cl: cl });
+    }
+
     const pecasCat = this.catalogo.pecas;
+    const naoColocadasExt = [];
+    // móveis de outras apps por colocar (ex.: feitos no Mobila): têm prioridade, já foram feitos à medida
+    for (const e of div.externos || []) {
+      const item = { regra: 'parede', folga: 0.7, folga_minima: 0.5, prefs: ['parede_sem_janela'], ...e };
+      const r = this.colocarParede(item, jitter, false);
+      if (r) { r.externo = true; r.grupo = e.grupo; r.app = e.app; this.colocadas.push(r); }
+      else naoColocadasExt.push({ id: e.id, nome: e.nome, motivo: 'Não cabe em nenhuma parede livre desta divisão.', opcional: false, externo: true });
+    }
     const tipo = this.catalogo.tipos_divisao[div.tipo] || { pecas: [] };
     const lista = div.pecas || tipo.pecas;
     const forcadas = div.por_medida || [];
-    const naoColocadas = [], avisos = [];
+    const naoColocadas = [...naoColocadasExt], avisos = [];
 
     for (const id of lista) {
       if (!pecasCat[id]) { naoColocadas.push({ id, nome: id, motivo: 'Peça desconhecida no catálogo.' }); continue; }
@@ -97,14 +112,16 @@ export class Motor {
       }
     }
 
-    const areaOcupada = this.colocadas.reduce((s, c) => s + c.largura * c.profundidade, 0);
+    const fixas = this.colocadas.filter((c) => c.fixa);
+    this.colocadas = this.colocadas.filter((c) => !c.fixa);
+    const areaOcupada = this.colocadas.reduce((s, c) => s + c.largura * c.profundidade, 0) + fixas.reduce((s, c) => s + c._fp.w * c._fp.d, 0);
     const area = this.W * this.L;
     if (area > 0 && areaOcupada / area > 0.55)
       avisos.push(`A mobília ocupa ${Math.round((100 * areaOcupada) / area)}% do chão: a divisão pode ficar apertada.`);
     for (const n of naoColocadas) if (!n.opcional) avisos.push(`Peça essencial sem espaço: ${n.nome}.`);
 
     const colocadas = this.colocadas.map(({ _fp, _cl, ...resto }) => resto);
-    return { colocadas, nao_colocadas: naoColocadas, avisos, area_divisao: area, area_ocupada: areaOcupada, semente };
+    return { colocadas, nao_colocadas: naoColocadas, avisos, area_divisao: area, area_ocupada: areaOcupada, semente, fixas: fixas.map((f) => f.id) };
   }
 
   // ------------------------------------------------------------ geometria
