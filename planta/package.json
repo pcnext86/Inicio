@@ -1,6 +1,6 @@
 {
   "name": "planta-divisoes",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Planta: desenha as divisões da casa (pisos, paredes com espessura, portas e janelas, pé-direito) em 2D e 3D e grava-as no casa.json partilhado.",
   "main": "electron/main.cjs",
   "type": "module",

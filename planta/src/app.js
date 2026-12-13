@@ -10,7 +10,7 @@ import { contornoGlobal, paredeGeom, area, perimetro, verificarDivisao, espessur
 import { abrirDestino, escolherCaminho, escolherFicheiro, plataforma, descarregar, buscarJSON, lerFicheiroJSON, CAMINHO_WINDOWS } from './ficheiros.js';
 import { Vista2D } from './vista2d.js';
 
-export const VERSAO = '0.1.1';
+export const VERSAO = '0.1.2';
 export const NOME_APP = 'Planta divisões';
 const $ = (s, e = document) => e.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

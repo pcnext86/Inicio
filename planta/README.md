@@ -31,6 +31,9 @@ e mostra o que encontrou antes de juntar. **Nunca escreve na Casa 3D.**
 - O leitor aceita divisões como retângulo (`x`, `y`, `largura`, `comprimento`) ou lista de pontos, e portas/janelas
   dentro de cada divisão ou numa lista à parte (por parede + distância, ou pela posição na planta).
   O que não perceber aparece numa lista, em vez de ser inventado.
+- **Chave**: a Casa 3D pede autenticação. A Planta (no .exe) manda o cabeçalho `X-Planta` com a chave escrita em
+  `C:\Users\<utilizador>\casa3d-token.json` (`{"token": "…"}`; opcional `"cabecalho"` e `"prefixo"`). A chave só abre o
+  `GET /api/casa3d` e nunca chega à janela da app.
 - Sem rede (ou se a resposta tiver outra forma), grava a resposta num ficheiro e usa “Importar de ficheiro…”.
 
 ## Regras do casa.json que a Planta cumpre
@@ -42,7 +45,7 @@ e mostra o que encontrou antes de juntar. **Nunca escreve na Casa 3D.**
   para os móveis não saírem do sítio.
 - **Antes de gravar volta a ler o disco** e reaplica só as divisões que mudaste por cima da versão mais recente.
   Grava em `casa.json.tmp`, guarda a anterior em `casa.json.bak` e muda o nome. `revisao` += 1,
-  `atualizado`, `atualizadoPor = "Planta divisões 0.1.1"`.
+  `atualizado`, `atualizadoPor = "Planta divisões 0.1.2"`.
 - Nos móveis só mexe em campos partilhados: se apagares uma divisão, os móveis dela ficam “por colocar”
   (`divisao`, `parede`, `distancia`, `pos` a `null`). Recalcula `posPlanta` (campo calculado) dos móveis e pontos das divisões que mudaste.
 - Vigia o ficheiro: se outra app gravar, relê-o (ou, com alterações por gravar, junta-as ao gravar).
@@ -64,7 +67,7 @@ npm install
 npm test          # casa.json (fusão, regras de convivência, ids), geometria e importação da Casa 3D
 npm run build     # junta tudo em www/app.js
 npm run web       # http://localhost:8080 (http://localhost:8080/?exemplo abre o exemplo)
-npm run zip       # dist/PlantaDivisoes-0.1.1-windows.zip com o .exe portátil
+npm run zip       # dist/PlantaDivisoes-0.1.2-windows.zip com o .exe portátil
 npm run apk       # android/app/build/outputs/apk/debug/app-debug.apk (precisa do Android SDK)
 ```
 
