@@ -1,0 +1,473 @@
+{
+ "name": "Quarto principal (Decorador)",
+ "materials": [
+  {
+   "id": "m18",
+   "name": "Aglomerado melamínico branco 18 mm",
+   "T": 18,
+   "sheetL": 2750,
+   "sheetW": 1830,
+   "grain": false,
+   "price": 0
+  },
+  {
+   "id": "m18c",
+   "name": "Aglomerado melamínico carvalho 18 mm",
+   "T": 18,
+   "sheetL": 2800,
+   "sheetW": 2070,
+   "grain": true,
+   "price": 0
+  },
+  {
+   "id": "m16",
+   "name": "Aglomerado melamínico branco 16 mm",
+   "T": 16,
+   "sheetL": 2750,
+   "sheetW": 1830,
+   "grain": false,
+   "price": 0
+  },
+  {
+   "id": "h3",
+   "name": "HDF branco 3 mm",
+   "T": 3,
+   "sheetL": 2440,
+   "sheetW": 1220,
+   "grain": false,
+   "price": 0
+  },
+  {
+   "id": "mdf19l",
+   "name": "MDF lacado branco 19 mm",
+   "T": 19,
+   "sheetL": 2440,
+   "sheetW": 1220,
+   "grain": false,
+   "price": 0,
+   "finish": "lacado"
+  },
+  {
+   "id": "mdf19",
+   "name": "MDF cru 19 mm (para pintar)",
+   "T": 19,
+   "sheetL": 2440,
+   "sheetW": 1220,
+   "grain": false,
+   "price": 0,
+   "finish": "mdf"
+  },
+  {
+   "id": "cp18",
+   "name": "Contraplacado bétula 18 mm",
+   "T": 18,
+   "sheetL": 2500,
+   "sheetW": 1250,
+   "grain": true,
+   "price": 0,
+   "finish": "betula"
+  },
+  {
+   "id": "q20",
+   "name": "Quartzo / pedra 20 mm",
+   "T": 20,
+   "sheetL": 3000,
+   "sheetW": 1400,
+   "grain": false,
+   "price": 0,
+   "stone": true,
+   "finish": "pedra"
+  },
+  {
+   "id": "v8",
+   "name": "Vidro temperado incolor 8 mm",
+   "T": 8,
+   "sheetL": 3210,
+   "sheetW": 2250,
+   "grain": false,
+   "price": 0,
+   "glass": true
+  },
+  {
+   "id": "v10",
+   "name": "Vidro temperado incolor 10 mm",
+   "T": 10,
+   "sheetL": 3210,
+   "sheetW": 2250,
+   "grain": false,
+   "price": 0,
+   "glass": true
+  }
+ ],
+ "modules": [
+  {
+   "id": "D1zte",
+   "name": "Mesa de cabeceira",
+   "type": "gaveteiro",
+   "W": 450,
+   "H": 550,
+   "D": 400,
+   "elev": 0,
+   "plinth": 50,
+   "nDiv": 0,
+   "nFixed": 0,
+   "nAdj": 0,
+   "doors": 0,
+   "hinge": "auto",
+   "nDrawers": 2,
+   "handlePos": "meio",
+   "matCarc": "mdf19l",
+   "matFront": "mdf19l",
+   "matBack": "h3",
+   "matDrawer": "m16",
+   "backMode": "ranhura",
+   "plinthSetback": 0
+  },
+  {
+   "id": "D2jsh",
+   "name": "Mesa de cabeceira",
+   "type": "gaveteiro",
+   "W": 450,
+   "H": 550,
+   "D": 400,
+   "elev": 0,
+   "plinth": 50,
+   "nDiv": 0,
+   "nFixed": 0,
+   "nAdj": 0,
+   "doors": 0,
+   "hinge": "auto",
+   "nDrawers": 2,
+   "handlePos": "meio",
+   "matCarc": "mdf19l",
+   "matFront": "mdf19l",
+   "matBack": "h3",
+   "matDrawer": "m16",
+   "backMode": "ranhura",
+   "plinthSetback": 0
+  },
+  {
+   "id": "D3zfb",
+   "name": "Roupeiro embutido 1/4",
+   "type": "armario",
+   "W": 800,
+   "H": 2200,
+   "D": 600,
+   "elev": 0,
+   "plinth": 80,
+   "nDiv": 1,
+   "nFixed": 1,
+   "nAdj": 2,
+   "doors": 1,
+   "hinge": "auto",
+   "nDrawers": 0,
+   "handlePos": "meio",
+   "matCarc": "m18",
+   "matFront": "mdf19l",
+   "matBack": "h3",
+   "matDrawer": "m16",
+   "backMode": "ranhura",
+   "plinthSetback": 0
+  },
+  {
+   "id": "D4ji0",
+   "name": "Maleiro 1/4",
+   "type": "armario",
+   "W": 800,
+   "H": 380,
+   "D": 600,
+   "elev": 0,
+   "plinth": 0,
+   "nDiv": 0,
+   "nFixed": 0,
+   "nAdj": 0,
+   "doors": 2,
+   "hinge": "auto",
+   "nDrawers": 0,
+   "handlePos": "baixo",
+   "matCarc": "m18",
+   "matFront": "mdf19l",
+   "matBack": "h3",
+   "matDrawer": "m16",
+   "backMode": "ranhura",
+   "plinthSetback": 0,
+   "stackOn": "D3zfb"
+  },
+  {
+   "id": "D5552",
+   "name": "Roupeiro embutido 2/4",
+   "type": "armario",
+   "W": 800,
+   "H": 2200,
+   "D": 600,
+   "elev": 0,
+   "plinth": 80,
+   "nDiv": 1,
+   "nFixed": 1,
+   "nAdj": 2,
+   "doors": 1,
+   "hinge": "auto",
+   "nDrawers": 0,
+   "handlePos": "meio",
+   "matCarc": "m18",
+   "matFront": "mdf19l",
+   "matBack": "h3",
+   "matDrawer": "m16",
+   "backMode": "ranhura",
+   "plinthSetback": 0
+  },
+  {
+   "id": "D6zh1",
+   "name": "Maleiro 2/4",
+   "type": "armario",
+   "W": 800,
+   "H": 380,
+   "D": 600,
+   "elev": 0,
+   "plinth": 0,
+   "nDiv": 0,
+   "nFixed": 0,
+   "nAdj": 0,
+   "doors": 2,
+   "hinge": "auto",
+   "nDrawers": 0,
+   "handlePos": "baixo",
+   "matCarc": "m18",
+   "matFront": "mdf19l",
+   "matBack": "h3",
+   "matDrawer": "m16",
+   "backMode": "ranhura",
+   "plinthSetback": 0,
+   "stackOn": "D5552"
+  },
+  {
+   "id": "D77kg",
+   "name": "Roupeiro embutido 3/4",
+   "type": "armario",
+   "W": 800,
+   "H": 2200,
+   "D": 600,
+   "elev": 0,
+   "plinth": 80,
+   "nDiv": 1,
+   "nFixed": 1,
+   "nAdj": 2,
+   "doors": 1,
+   "hinge": "auto",
+   "nDrawers": 0,
+   "handlePos": "meio",
+   "matCarc": "m18",
+   "matFront": "mdf19l",
+   "matBack": "h3",
+   "matDrawer": "m16",
+   "backMode": "ranhura",
+   "plinthSetback": 0
+  },
+  {
+   "id": "D8s3z",
+   "name": "Maleiro 3/4",
+   "type": "armario",
+   "W": 800,
+   "H": 380,
+   "D": 600,
+   "elev": 0,
+   "plinth": 0,
+   "nDiv": 0,
+   "nFixed": 0,
+   "nAdj": 0,
+   "doors": 2,
+   "hinge": "auto",
+   "nDrawers": 0,
+   "handlePos": "baixo",
+   "matCarc": "m18",
+   "matFront": "mdf19l",
+   "matBack": "h3",
+   "matDrawer": "m16",
+   "backMode": "ranhura",
+   "plinthSetback": 0,
+   "stackOn": "D77kg"
+  },
+  {
+   "id": "D9t1h",
+   "name": "Roupeiro embutido 4/4",
+   "type": "armario",
+   "W": 800,
+   "H": 2200,
+   "D": 600,
+   "elev": 0,
+   "plinth": 80,
+   "nDiv": 1,
+   "nFixed": 1,
+   "nAdj": 2,
+   "doors": 1,
+   "hinge": "auto",
+   "nDrawers": 0,
+   "handlePos": "meio",
+   "matCarc": "m18",
+   "matFront": "mdf19l",
+   "matBack": "h3",
+   "matDrawer": "m16",
+   "backMode": "ranhura",
+   "plinthSetback": 0
+  },
+  {
+   "id": "Da9nc",
+   "name": "Maleiro 4/4",
+   "type": "armario",
+   "W": 800,
+   "H": 380,
+   "D": 600,
+   "elev": 0,
+   "plinth": 0,
+   "nDiv": 0,
+   "nFixed": 0,
+   "nAdj": 0,
+   "doors": 2,
+   "hinge": "auto",
+   "nDrawers": 0,
+   "handlePos": "baixo",
+   "matCarc": "m18",
+   "matFront": "mdf19l",
+   "matBack": "h3",
+   "matDrawer": "m16",
+   "backMode": "ranhura",
+   "plinthSetback": 0,
+   "stackOn": "D9t1h"
+  },
+  {
+   "id": "Dblyw",
+   "name": "Cómoda",
+   "type": "gaveteiro",
+   "W": 700,
+   "H": 850,
+   "D": 500,
+   "elev": 0,
+   "plinth": 80,
+   "nDiv": 0,
+   "nFixed": 0,
+   "nAdj": 0,
+   "doors": 0,
+   "hinge": "auto",
+   "nDrawers": 4,
+   "handlePos": "meio",
+   "matCarc": "mdf19l",
+   "matFront": "mdf19l",
+   "matBack": "h3",
+   "matDrawer": "m16",
+   "backMode": "ranhura",
+   "plinthSetback": 0
+  }
+ ],
+ "decorador": {
+  "formato": "decorador.pedido.v1",
+  "versao_mobila": "0.10.0",
+  "criado_em": "2026-12-13T15:03:44.822Z",
+  "divisao": {
+   "nome": "Quarto principal",
+   "descricao": "Quarto de casal, estilo claro",
+   "tipo": "quarto_casal",
+   "largura_mm": 3500,
+   "comprimento_mm": 4000,
+   "pe_direito_mm": 2600,
+   "aberturas": [
+    {
+     "tipo": "porta",
+     "parede": "Sul",
+     "posicao_mm": 200,
+     "largura_mm": 800,
+     "altura_mm": 2000
+    },
+    {
+     "tipo": "janela",
+     "parede": "Norte",
+     "posicao_mm": 1000,
+     "largura_mm": 1500,
+     "altura_mm": 1200,
+     "peitoril_mm": 900
+    }
+   ]
+  },
+  "pecas": [
+   {
+    "peca": "Mesa de cabeceira",
+    "tipo": "mesa_cabeceira",
+    "medidas_mm": {
+     "largura": 450,
+     "altura": 550,
+     "profundidade": 400
+    },
+    "parede": "Este",
+    "distancia_ao_canto_mm": 730,
+    "materiais": {
+     "corpo": "MDF lacado",
+     "frente": "MDF lacado"
+    },
+    "modulos": [
+     "D1zte"
+    ]
+   },
+   {
+    "peca": "Mesa de cabeceira",
+    "tipo": "mesa_cabeceira",
+    "medidas_mm": {
+     "largura": 450,
+     "altura": 550,
+     "profundidade": 400
+    },
+    "parede": "Este",
+    "distancia_ao_canto_mm": 2820,
+    "materiais": {
+     "corpo": "MDF lacado",
+     "frente": "MDF lacado"
+    },
+    "modulos": [
+     "D2jsh"
+    ]
+   },
+   {
+    "peca": "Roupeiro embutido",
+    "tipo": "roupeiro",
+    "medidas_mm": {
+     "largura": 3200,
+     "altura": 2580,
+     "profundidade": 600
+    },
+    "parede": "Oeste",
+    "distancia_ao_canto_mm": 0,
+    "materiais": {
+     "corpo": "Aglomerado melamínico branco 19 mm",
+     "portas": "MDF lacado branco 19 mm",
+     "interior": "Varão, prateleiras e gavetas"
+    },
+    "modulos": [
+     "D3zfb",
+     "D4ji0",
+     "D5552",
+     "D6zh1",
+     "D77kg",
+     "D8s3z",
+     "D9t1h",
+     "Da9nc"
+    ]
+   },
+   {
+    "peca": "Cómoda",
+    "tipo": "comoda",
+    "medidas_mm": {
+     "largura": 700,
+     "altura": 850,
+     "profundidade": 500
+    },
+    "parede": "Este",
+    "distancia_ao_canto_mm": 0,
+    "materiais": {
+     "corpo": "MDF lacado",
+     "frente": "MDF lacado"
+    },
+    "modulos": [
+     "Dblyw"
+    ]
+   }
+  ]
+ }
+}

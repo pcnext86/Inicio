@@ -1,0 +1,8 @@
+{
+	"appId": "pt.decorador.app",
+	"appName": "Decorador",
+	"webDir": "www",
+	"android": {
+		"allowMixedContent": false
+	}
+}

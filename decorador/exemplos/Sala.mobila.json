@@ -1,0 +1,292 @@
+{
+ "name": "Sala (Decorador)",
+ "materials": [
+  {
+   "id": "m18",
+   "name": "Aglomerado melamínico branco 18 mm",
+   "T": 18,
+   "sheetL": 2750,
+   "sheetW": 1830,
+   "grain": false,
+   "price": 0
+  },
+  {
+   "id": "m18c",
+   "name": "Aglomerado melamínico carvalho 18 mm",
+   "T": 18,
+   "sheetL": 2800,
+   "sheetW": 2070,
+   "grain": true,
+   "price": 0
+  },
+  {
+   "id": "m16",
+   "name": "Aglomerado melamínico branco 16 mm",
+   "T": 16,
+   "sheetL": 2750,
+   "sheetW": 1830,
+   "grain": false,
+   "price": 0
+  },
+  {
+   "id": "h3",
+   "name": "HDF branco 3 mm",
+   "T": 3,
+   "sheetL": 2440,
+   "sheetW": 1220,
+   "grain": false,
+   "price": 0
+  },
+  {
+   "id": "mdf19l",
+   "name": "MDF lacado branco 19 mm",
+   "T": 19,
+   "sheetL": 2440,
+   "sheetW": 1220,
+   "grain": false,
+   "price": 0,
+   "finish": "lacado"
+  },
+  {
+   "id": "mdf19",
+   "name": "MDF cru 19 mm (para pintar)",
+   "T": 19,
+   "sheetL": 2440,
+   "sheetW": 1220,
+   "grain": false,
+   "price": 0,
+   "finish": "mdf"
+  },
+  {
+   "id": "cp18",
+   "name": "Contraplacado bétula 18 mm",
+   "T": 18,
+   "sheetL": 2500,
+   "sheetW": 1250,
+   "grain": true,
+   "price": 0,
+   "finish": "betula"
+  },
+  {
+   "id": "q20",
+   "name": "Quartzo / pedra 20 mm",
+   "T": 20,
+   "sheetL": 3000,
+   "sheetW": 1400,
+   "grain": false,
+   "price": 0,
+   "stone": true,
+   "finish": "pedra"
+  },
+  {
+   "id": "v8",
+   "name": "Vidro temperado incolor 8 mm",
+   "T": 8,
+   "sheetL": 3210,
+   "sheetW": 2250,
+   "grain": false,
+   "price": 0,
+   "glass": true
+  },
+  {
+   "id": "v10",
+   "name": "Vidro temperado incolor 10 mm",
+   "T": 10,
+   "sheetL": 3210,
+   "sheetW": 2250,
+   "grain": false,
+   "price": 0,
+   "glass": true
+  }
+ ],
+ "modules": [
+  {
+   "id": "D1nqj",
+   "name": "Móvel de TV 1/3",
+   "type": "armario",
+   "W": 600,
+   "H": 500,
+   "D": 450,
+   "elev": 0,
+   "plinth": 60,
+   "nDiv": 0,
+   "nFixed": 0,
+   "nAdj": 1,
+   "doors": 2,
+   "hinge": "auto",
+   "nDrawers": 0,
+   "handlePos": "meio",
+   "matCarc": "mdf19l",
+   "matFront": "m18c",
+   "matBack": "h3",
+   "matDrawer": "m16",
+   "backMode": "ranhura",
+   "plinthSetback": 0,
+   "elTomada": 2,
+   "elRede": 1,
+   "elCoax": 1
+  },
+  {
+   "id": "D2oqt",
+   "name": "Móvel de TV 2/3",
+   "type": "armario",
+   "W": 600,
+   "H": 500,
+   "D": 450,
+   "elev": 0,
+   "plinth": 60,
+   "nDiv": 0,
+   "nFixed": 0,
+   "nAdj": 1,
+   "doors": 2,
+   "hinge": "auto",
+   "nDrawers": 0,
+   "handlePos": "meio",
+   "matCarc": "mdf19l",
+   "matFront": "m18c",
+   "matBack": "h3",
+   "matDrawer": "m16",
+   "backMode": "ranhura",
+   "plinthSetback": 0
+  },
+  {
+   "id": "D355i",
+   "name": "Móvel de TV 3/3",
+   "type": "armario",
+   "W": 600,
+   "H": 500,
+   "D": 450,
+   "elev": 0,
+   "plinth": 60,
+   "nDiv": 0,
+   "nFixed": 0,
+   "nAdj": 1,
+   "doors": 2,
+   "hinge": "auto",
+   "nDrawers": 0,
+   "handlePos": "meio",
+   "matCarc": "mdf19l",
+   "matFront": "m18c",
+   "matBack": "h3",
+   "matDrawer": "m16",
+   "backMode": "ranhura",
+   "plinthSetback": 0
+  },
+  {
+   "id": "D4hy4",
+   "name": "Estante 1/2",
+   "type": "estante",
+   "W": 500,
+   "H": 2000,
+   "D": 350,
+   "elev": 0,
+   "plinth": 60,
+   "nDiv": 0,
+   "nFixed": 1,
+   "nAdj": 4,
+   "doors": 0,
+   "hinge": "auto",
+   "nDrawers": 0,
+   "handlePos": "meio",
+   "matCarc": "mdf19l",
+   "matFront": "mdf19l",
+   "matBack": "h3",
+   "matDrawer": "m16",
+   "backMode": "ranhura",
+   "plinthSetback": 0
+  },
+  {
+   "id": "D5rsr",
+   "name": "Estante 2/2",
+   "type": "estante",
+   "W": 500,
+   "H": 2000,
+   "D": 350,
+   "elev": 0,
+   "plinth": 60,
+   "nDiv": 0,
+   "nFixed": 1,
+   "nAdj": 4,
+   "doors": 0,
+   "hinge": "auto",
+   "nDrawers": 0,
+   "handlePos": "meio",
+   "matCarc": "mdf19l",
+   "matFront": "mdf19l",
+   "matBack": "h3",
+   "matDrawer": "m16",
+   "backMode": "ranhura",
+   "plinthSetback": 0
+  }
+ ],
+ "decorador": {
+  "formato": "decorador.pedido.v1",
+  "versao_mobila": "0.10.0",
+  "criado_em": "2026-12-13T15:03:44.829Z",
+  "divisao": {
+   "nome": "Sala",
+   "descricao": "",
+   "tipo": "sala",
+   "largura_mm": 5000,
+   "comprimento_mm": 4000,
+   "pe_direito_mm": 2700,
+   "aberturas": [
+    {
+     "tipo": "porta",
+     "parede": "Oeste",
+     "posicao_mm": 300,
+     "largura_mm": 900,
+     "altura_mm": 2000
+    },
+    {
+     "tipo": "janela",
+     "parede": "Este",
+     "posicao_mm": 1000,
+     "largura_mm": 2000,
+     "altura_mm": 1200,
+     "peitoril_mm": 400
+    }
+   ]
+  },
+  "pecas": [
+   {
+    "peca": "Móvel de TV",
+    "tipo": "movel_tv",
+    "medidas_mm": {
+     "largura": 1800,
+     "altura": 500,
+     "profundidade": 450
+    },
+    "parede": "Norte",
+    "distancia_ao_canto_mm": 1600,
+    "materiais": {
+     "corpo": "MDF lacado",
+     "frente": "Folha de nogueira"
+    },
+    "modulos": [
+     "D1nqj",
+     "D2oqt",
+     "D355i"
+    ]
+   },
+   {
+    "peca": "Estante",
+    "tipo": "estante",
+    "medidas_mm": {
+     "largura": 1000,
+     "altura": 2000,
+     "profundidade": 350
+    },
+    "parede": "Norte",
+    "distancia_ao_canto_mm": 3400,
+    "materiais": {
+     "corpo": "Contraplacado de bétula 18 mm"
+    },
+    "modulos": [
+     "D4hy4",
+     "D5rsr"
+    ]
+   }
+  ]
+ }
+}
