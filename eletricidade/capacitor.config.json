@@ -1,0 +1,6 @@
+{
+  "appId": "pt.eletricidade.app",
+  "appName": "Eletricidade",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
