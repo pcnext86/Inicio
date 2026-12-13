@@ -1,0 +1,733 @@
+{
+  "formato": "casa",
+  "versao": 1,
+  "id": "casa-kxqd6q",
+  "nome": "Casa",
+  "revisao": 3,
+  "atualizado": "2026-12-13T15:05:49.700Z",
+  "atualizadoPor": "Mobila 0.11.0",
+  "unidades": {
+    "comprimento": "mm",
+    "angulo": "graus"
+  },
+  "divisoes": [
+    {
+      "id": "escritorio",
+      "nome": "Escritório",
+      "piso": "Rés-do-chão",
+      "exterior": false,
+      "peDireito": 2600,
+      "canto": {
+        "x": 10000,
+        "y": 2000
+      },
+      "contorno": [
+        [
+          0,
+          0
+        ],
+        [
+          3500,
+          0
+        ],
+        [
+          3500,
+          3000
+        ],
+        [
+          0,
+          3000
+        ]
+      ],
+      "paredes": [
+        {
+          "id": "escritorio/p1",
+          "aberturas": [
+            {
+              "id": "escritorio/p1/jn_esc",
+              "tipo": "janela",
+              "x": 2200,
+              "largura": 1000,
+              "altura": 1200,
+              "peitoril": 900,
+              "planta": "jn_esc"
+            }
+          ]
+        },
+        {
+          "id": "escritorio/p2",
+          "aberturas": []
+        },
+        {
+          "id": "escritorio/p3",
+          "aberturas": []
+        },
+        {
+          "id": "escritorio/p4",
+          "aberturas": []
+        }
+      ],
+      "origem": {
+        "app": "planta",
+        "importadoDe": "casa3d",
+        "idOriginal": "escritorio"
+      }
+    },
+    {
+      "id": "cozinha",
+      "nome": "Cozinha",
+      "piso": "Rés-do-chão",
+      "exterior": false,
+      "peDireito": 2600,
+      "canto": {
+        "x": 15580,
+        "y": 4930
+      },
+      "contorno": [
+        [
+          0,
+          0
+        ],
+        [
+          3240,
+          0
+        ],
+        [
+          3240,
+          3490
+        ],
+        [
+          0,
+          3490
+        ]
+      ],
+      "paredes": [
+        {
+          "id": "cozinha/p1",
+          "aberturas": []
+        },
+        {
+          "id": "cozinha/p2",
+          "aberturas": []
+        },
+        {
+          "id": "cozinha/p3",
+          "aberturas": []
+        },
+        {
+          "id": "cozinha/p4",
+          "aberturas": [
+            {
+              "id": "cozinha/p4/pt_cozinha",
+              "tipo": "porta",
+              "x": 2420,
+              "largura": 900,
+              "altura": 2050,
+              "peitoril": 0,
+              "planta": "pt_cozinha"
+            }
+          ]
+        }
+      ],
+      "origem": {
+        "app": "planta",
+        "importadoDe": "casa3d",
+        "idOriginal": "cozinha"
+      }
+    }
+  ],
+  "moveis": [
+    {
+      "id": "mov-decorador-sofa1",
+      "nome": "Sofá",
+      "tipo": "sofa",
+      "dim": {
+        "l": 2000,
+        "p": 900,
+        "a": 850
+      },
+      "divisao": "escritorio",
+      "parede": "escritorio/p3",
+      "distancia": 300,
+      "pos": {
+        "x": 2300,
+        "y": 3000,
+        "z": 0
+      },
+      "rotacao": 180,
+      "origem": {
+        "app": "decorador"
+      }
+    },
+    {
+      "id": "mov-mobila-k3f9a-M1",
+      "nome": "Secretária",
+      "tipo": "mesa",
+      "dim": {
+        "l": 1400,
+        "p": 700,
+        "a": 750
+      },
+      "divisao": "escritorio",
+      "parede": "escritorio/p1",
+      "distancia": 400,
+      "pos": {
+        "x": 400,
+        "y": 0,
+        "z": 0
+      },
+      "rotacao": 0,
+      "sobre": null,
+      "cor": "#e9e6e0",
+      "acabamento": "Aglomerado melamínico branco 18 mm",
+      "origem": {
+        "app": "mobila",
+        "projeto": "k3f9a",
+        "ficheiro": "Escritório.mobila.json",
+        "modulo": "M1"
+      },
+      "posPlanta": {
+        "x": 10.4,
+        "y": 2,
+        "z": 0,
+        "piso": "Rés-do-chão"
+      },
+      "campoDecorador": "x"
+    },
+    {
+      "id": "mov-mobila-k3f9a-M2",
+      "nome": "Estante sobre Secretária",
+      "tipo": "estante",
+      "dim": {
+        "l": 1400,
+        "p": 300,
+        "a": 700
+      },
+      "divisao": "escritorio",
+      "parede": "escritorio/p1",
+      "distancia": 400,
+      "pos": {
+        "x": 400,
+        "y": 0,
+        "z": 750
+      },
+      "rotacao": 0,
+      "sobre": "mov-mobila-k3f9a-M1",
+      "cor": "#e9e6e0",
+      "acabamento": "Aglomerado melamínico branco 18 mm",
+      "origem": {
+        "app": "mobila",
+        "projeto": "k3f9a",
+        "ficheiro": "Escritório.mobila.json",
+        "modulo": "M2"
+      },
+      "posPlanta": {
+        "x": 10.4,
+        "y": 2,
+        "z": 0.75,
+        "piso": "Rés-do-chão"
+      }
+    }
+  ],
+  "eletrico": {
+    "quadros": [
+      {
+        "id": "qd-eletricidade-geral",
+        "nome": "Quadro geral",
+        "divisao": null,
+        "origem": {
+          "app": "eletricidade"
+        }
+      }
+    ],
+    "circuitos": [
+      {
+        "id": "cir-eletricidade-tomadas-escritorio",
+        "nome": "Tomadas escritório",
+        "tipo": "tomadas",
+        "quadro": "qd-eletricidade-geral",
+        "disjuntor": 16,
+        "seccao": 2.5,
+        "diferencial": "30mA",
+        "origem": {
+          "app": "eletricidade"
+        }
+      }
+    ],
+    "pontos": [
+      {
+        "id": "pt-eletricidade-int1",
+        "tipo": "interruptor",
+        "divisao": "escritorio",
+        "parede": "escritorio/p3",
+        "pos": {
+          "x": 150,
+          "y": 3000,
+          "z": 1100
+        },
+        "tensao": 230,
+        "circuito": null,
+        "origem": {
+          "app": "eletricidade"
+        }
+      },
+      {
+        "id": "pt-mov-mobila-k3f9a-M1-1",
+        "quantidade": 3,
+        "divisao": "escritorio",
+        "parede": null,
+        "movel": "mov-mobila-k3f9a-M1",
+        "circuito": "cir-eletricidade-tomadas-escritorio",
+        "origem": {
+          "app": "mobila",
+          "projeto": "k3f9a",
+          "ficheiro": "Escritório.mobila.json",
+          "modulo": "M1"
+        },
+        "tipo": "torre_tomadas",
+        "local": {
+          "x": 784,
+          "y": 380,
+          "z": 750
+        },
+        "modulos": {
+          "tomada": 2,
+          "rede": 1,
+          "coaxial": 0
+        },
+        "tensao": 230,
+        "sugestaoCircuito": "tomadas",
+        "modo": "escamoteavel",
+        "nota": "Furo ø80 no tampo",
+        "pos": {
+          "x": 1184,
+          "y": 380,
+          "z": 750
+        },
+        "posPlanta": {
+          "x": 11.184,
+          "y": 2.38,
+          "z": 0.75,
+          "piso": "Rés-do-chão"
+        }
+      },
+      {
+        "id": "pt-mov-mobila-k3f9a-M1-2",
+        "quantidade": 1,
+        "divisao": "escritorio",
+        "parede": null,
+        "movel": "mov-mobila-k3f9a-M1",
+        "circuito": null,
+        "origem": {
+          "app": "mobila",
+          "projeto": "k3f9a",
+          "ficheiro": "Escritório.mobila.json",
+          "modulo": "M1"
+        },
+        "tipo": "passa_cabos",
+        "local": {
+          "x": 110,
+          "y": 360,
+          "z": 750
+        },
+        "tensao": 0,
+        "pos": {
+          "x": 510,
+          "y": 360,
+          "z": 750
+        },
+        "posPlanta": {
+          "x": 10.51,
+          "y": 2.36,
+          "z": 0.75,
+          "piso": "Rés-do-chão"
+        }
+      },
+      {
+        "id": "pt-mov-mobila-k3f9a-M1-3",
+        "quantidade": 1,
+        "divisao": "escritorio",
+        "parede": null,
+        "movel": "mov-mobila-k3f9a-M1",
+        "circuito": null,
+        "origem": {
+          "app": "mobila",
+          "projeto": "k3f9a",
+          "ficheiro": "Escritório.mobila.json",
+          "modulo": "M1"
+        },
+        "tipo": "fita_led",
+        "local": {
+          "x": 700,
+          "y": 630,
+          "z": 732
+        },
+        "comprimento": 1350,
+        "tensao": 24,
+        "potencia": 13,
+        "sugestaoCircuito": "iluminacao",
+        "modo": "encastrado",
+        "alimentadoPor": "pt-mov-mobila-k3f9a-M1-fonte",
+        "pos": {
+          "x": 1100,
+          "y": 630,
+          "z": 732
+        },
+        "posPlanta": {
+          "x": 11.1,
+          "y": 2.63,
+          "z": 0.732,
+          "piso": "Rés-do-chão"
+        }
+      },
+      {
+        "id": "pt-mov-mobila-k3f9a-M1-fonte",
+        "quantidade": 1,
+        "divisao": "escritorio",
+        "parede": null,
+        "movel": "mov-mobila-k3f9a-M1",
+        "circuito": "cir-eletricidade-tomadas-escritorio",
+        "origem": {
+          "app": "mobila",
+          "projeto": "k3f9a",
+          "ficheiro": "Escritório.mobila.json",
+          "modulo": "M1"
+        },
+        "tipo": "fonte_24v",
+        "local": {
+          "x": 150,
+          "y": 40,
+          "z": 630
+        },
+        "tensao": 230,
+        "potencia": 20,
+        "sugestaoCircuito": "tomadas",
+        "nota": "Fonte 24 V 20 W (consumo 13 W). Ligar a uma tomada ou ao circuito de iluminação.",
+        "pos": {
+          "x": 550,
+          "y": 40,
+          "z": 630
+        },
+        "posPlanta": {
+          "x": 10.55,
+          "y": 2.04,
+          "z": 0.63,
+          "piso": "Rés-do-chão"
+        }
+      },
+      {
+        "id": "pt-mov-mobila-k3f9a-M2-1",
+        "quantidade": 1,
+        "divisao": "escritorio",
+        "parede": null,
+        "movel": "mov-mobila-k3f9a-M2",
+        "circuito": null,
+        "origem": {
+          "app": "mobila",
+          "projeto": "k3f9a",
+          "ficheiro": "Escritório.mobila.json",
+          "modulo": "M2"
+        },
+        "tipo": "spot",
+        "local": {
+          "x": 473,
+          "y": 210,
+          "z": 682
+        },
+        "tensao": 24,
+        "potencia": 3,
+        "sugestaoCircuito": "iluminacao",
+        "alimentadoPor": "pt-mov-mobila-k3f9a-M2-fonte",
+        "pos": {
+          "x": 873,
+          "y": 210,
+          "z": 1432
+        },
+        "posPlanta": {
+          "x": 10.873,
+          "y": 2.21,
+          "z": 1.432,
+          "piso": "Rés-do-chão"
+        }
+      },
+      {
+        "id": "pt-mov-mobila-k3f9a-M2-2",
+        "quantidade": 1,
+        "divisao": "escritorio",
+        "parede": null,
+        "movel": "mov-mobila-k3f9a-M2",
+        "circuito": null,
+        "origem": {
+          "app": "mobila",
+          "projeto": "k3f9a",
+          "ficheiro": "Escritório.mobila.json",
+          "modulo": "M2"
+        },
+        "tipo": "spot",
+        "local": {
+          "x": 927,
+          "y": 210,
+          "z": 682
+        },
+        "tensao": 24,
+        "potencia": 3,
+        "sugestaoCircuito": "iluminacao",
+        "alimentadoPor": "pt-mov-mobila-k3f9a-M2-fonte",
+        "pos": {
+          "x": 1327,
+          "y": 210,
+          "z": 1432
+        },
+        "posPlanta": {
+          "x": 11.327,
+          "y": 2.21,
+          "z": 1.432,
+          "piso": "Rés-do-chão"
+        }
+      },
+      {
+        "id": "pt-mov-mobila-k3f9a-M2-3",
+        "quantidade": 1,
+        "divisao": "escritorio",
+        "parede": null,
+        "movel": "mov-mobila-k3f9a-M2",
+        "circuito": null,
+        "origem": {
+          "app": "mobila",
+          "projeto": "k3f9a",
+          "ficheiro": "Escritório.mobila.json",
+          "modulo": "M2"
+        },
+        "tipo": "passa_cabos",
+        "local": {
+          "x": 101,
+          "y": 10,
+          "z": 71
+        },
+        "tensao": 0,
+        "pos": {
+          "x": 501,
+          "y": 10,
+          "z": 821
+        },
+        "posPlanta": {
+          "x": 10.501,
+          "y": 2.01,
+          "z": 0.821,
+          "piso": "Rés-do-chão"
+        }
+      },
+      {
+        "id": "pt-mov-mobila-k3f9a-M2-fonte",
+        "quantidade": 1,
+        "divisao": "escritorio",
+        "parede": null,
+        "movel": "mov-mobila-k3f9a-M2",
+        "circuito": "cir-eletricidade-tomadas-escritorio",
+        "origem": {
+          "app": "mobila",
+          "projeto": "k3f9a",
+          "ficheiro": "Escritório.mobila.json",
+          "modulo": "M2"
+        },
+        "tipo": "fonte_24v",
+        "local": {
+          "x": 150,
+          "y": 40,
+          "z": 120
+        },
+        "tensao": 230,
+        "potencia": 20,
+        "sugestaoCircuito": "tomadas",
+        "nota": "Fonte 24 V 20 W (consumo 6 W). Ligar a uma tomada ou ao circuito de iluminação.",
+        "pos": {
+          "x": 550,
+          "y": 40,
+          "z": 870
+        },
+        "posPlanta": {
+          "x": 10.55,
+          "y": 2.04,
+          "z": 0.87,
+          "piso": "Rés-do-chão"
+        }
+      }
+    ]
+  },
+  "agua": {
+    "pontos": []
+  },
+  "extensoes": {
+    "decorador": {
+      "estilo": "nórdico"
+    },
+    "mobila": {
+      "projetos": {
+        "k3f9a": {
+          "nome": "Escritório",
+          "ficheiro": "Escritório.mobila.json",
+          "atualizado": "2026-12-13T15:05:49.700Z",
+          "projeto": {
+            "id": "k3f9a",
+            "name": "Escritório",
+            "materials": [
+              {
+                "id": "m18",
+                "name": "Aglomerado melamínico branco 18 mm",
+                "T": 18,
+                "sheetL": 2750,
+                "sheetW": 1830,
+                "grain": false,
+                "price": 0
+              },
+              {
+                "id": "m18c",
+                "name": "Aglomerado melamínico carvalho 18 mm",
+                "T": 18,
+                "sheetL": 2800,
+                "sheetW": 2070,
+                "grain": true,
+                "price": 0
+              },
+              {
+                "id": "m16",
+                "name": "Aglomerado melamínico branco 16 mm",
+                "T": 16,
+                "sheetL": 2750,
+                "sheetW": 1830,
+                "grain": false,
+                "price": 0
+              },
+              {
+                "id": "h3",
+                "name": "HDF branco 3 mm",
+                "T": 3,
+                "sheetL": 2440,
+                "sheetW": 1220,
+                "grain": false,
+                "price": 0
+              },
+              {
+                "id": "mdf19l",
+                "name": "MDF lacado branco 19 mm",
+                "T": 19,
+                "sheetL": 2440,
+                "sheetW": 1220,
+                "grain": false,
+                "price": 0,
+                "finish": "lacado"
+              },
+              {
+                "id": "mdf19",
+                "name": "MDF cru 19 mm (para pintar)",
+                "T": 19,
+                "sheetL": 2440,
+                "sheetW": 1220,
+                "grain": false,
+                "price": 0,
+                "finish": "mdf"
+              },
+              {
+                "id": "cp18",
+                "name": "Contraplacado bétula 18 mm",
+                "T": 18,
+                "sheetL": 2500,
+                "sheetW": 1250,
+                "grain": true,
+                "price": 0,
+                "finish": "betula"
+              },
+              {
+                "id": "q20",
+                "name": "Quartzo / pedra 20 mm",
+                "T": 20,
+                "sheetL": 3000,
+                "sheetW": 1400,
+                "grain": false,
+                "price": 0,
+                "stone": true,
+                "finish": "pedra"
+              },
+              {
+                "id": "v8",
+                "name": "Vidro temperado incolor 8 mm",
+                "T": 8,
+                "sheetL": 3210,
+                "sheetW": 2250,
+                "grain": false,
+                "price": 0,
+                "glass": true
+              },
+              {
+                "id": "v10",
+                "name": "Vidro temperado incolor 10 mm",
+                "T": 10,
+                "sheetL": 3210,
+                "sheetW": 2250,
+                "grain": false,
+                "price": 0,
+                "glass": true
+              }
+            ],
+            "modules": [
+              {
+                "id": "M1",
+                "name": "Secretária",
+                "type": "mesa",
+                "W": 1400,
+                "H": 750,
+                "D": 700,
+                "elev": 0,
+                "plinth": 0,
+                "nDiv": 0,
+                "nFixed": 0,
+                "nAdj": 0,
+                "doors": 0,
+                "hinge": "auto",
+                "nDrawers": 2,
+                "blockW": 450,
+                "handlePos": "meio",
+                "matCarc": "m18",
+                "matFront": "m18",
+                "matBack": "h3",
+                "matDrawer": "m16",
+                "backMode": "ranhura",
+                "plinthSetback": 0,
+                "elTomada": 2,
+                "elRede": 1,
+                "elLed": true,
+                "elTomadaTipo": "popup",
+                "elLedTipo": "encastrado"
+              },
+              {
+                "id": "M2",
+                "name": "Estante sobre Secretária",
+                "type": "estante",
+                "W": 1400,
+                "H": 700,
+                "D": 300,
+                "elev": 0,
+                "plinth": 0,
+                "nDiv": 1,
+                "nFixed": 0,
+                "nAdj": 2,
+                "doors": 0,
+                "hinge": "auto",
+                "nDrawers": 0,
+                "handlePos": "meio",
+                "matCarc": "m18",
+                "matFront": "m18",
+                "matBack": "h3",
+                "matDrawer": "m16",
+                "backMode": "ranhura",
+                "plinthSetback": 0,
+                "stackOn": "M1",
+                "elLuz": 2
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "appId": "pt.planta.divisoes",
+  "appName": "Planta – divisões",
+  "webDir": "www",
+  "android": { "allowMixedContent": true },
+  "server": { "cleartext": true, "androidScheme": "https" },
+  "plugins": { "CapacitorHttp": { "enabled": true } }
+}
