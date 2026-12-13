@@ -95,8 +95,9 @@ O APK fica em `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Meta Quest 3
 
-- **VR e realidade mista** usam WebXR, que funciona no **browser do Quest**. Abre a versão web no browser do Quest
-  (tem de estar num endereço `https://`) e aparecem os botões **Entrar em VR** e **Realidade mista**.
+- **VR e realidade mista** usam WebXR, que funciona no **browser do Quest**. Abre no browser do Quest
+  **https://pcnext86.github.io/Inicio/** e aparecem os botões **Entrar em VR** e **Realidade mista**.
+  Esta versão está no ramo `gh-pages` (cópia de `www/`); para atualizar, copia `www/` para esse ramo depois do `npm run build`.
   - VR: stick esquerdo anda, stick direito roda, botão A/X alterna entre escala real e maquete.
   - Realidade mista: gatilho no canto Norte-Oeste do chão e depois gatilho num ponto da parede Norte.
     A mobília fica alinhada com a divisão verdadeira.
