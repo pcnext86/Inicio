@@ -445,3 +445,21 @@ export function mostrarAviso(alvo, nov, acoes = {}, { mostrarTudo = false } = {}
   alvo.prepend(el);
   return el;
 }
+
+// ---------------- ajudas para pedidos comuns ----------------
+const DISJ = [6, 10, 16, 20, 25, 32, 40, 50, 63];
+// Sugestão (o eletricista confirma): corrente máxima × 1,25, nunca abaixo de 16 A num circuito dedicado.
+export const disjuntorPara = (correnteA) => Math.max(16, DISJ.find((d) => d >= (+correnteA || 0) * 1.25) || 63);
+// Pedido de circuito para um ponto elétrico que ainda não tem circuito (null se já tem ou não precisa).
+export function pedidoCircuito(p, { nome = '', nomeDivisao = '', texto = '' } = {}) {
+  if (!p || p.circuito || !(+p.tensao > 0)) return null;
+  const I = +p.correnteMax || (+p.potencia ? Math.round((p.potencia / 230) * 10) / 10 : 0);
+  const dj = p.dedicado ? disjuntorPara(I) : null;
+  const quem = nome || p.nome || p.id;
+  return {
+    chave: 'circ-' + p.id, para: 'eletricidade', tipo: 'circuito',
+    titulo: `${p.dedicado ? `Circuito dedicado${dj ? ` (${dj} A)` : ''}` : 'Circuito'} para ${quem}${nomeDivisao ? ` (${nomeDivisao})` : ''}${p.potencia ? `, ${p.potencia} W` : ''}`,
+    texto: texto || 'A ligação a 230 V é feita por um eletricista certificado.',
+    ref: [p.id], dados: { divisao: p.divisao || null, potencia: +p.potencia || null, correnteMax: I || null, dedicado: !!p.dedicado, disjuntor: dj, tensao: +p.tensao, sugestao: p.sugestaoCircuito || null },
+  };
+}

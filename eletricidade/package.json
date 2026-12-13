@@ -1,6 +1,6 @@
 {
   "name": "eletricidade",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Eletricidade: projeto da instalação elétrica da casa a partir do casa.json (quadros, circuitos, pontos, cargas, unifilar, material).",
   "main": "electron/main.cjs",
   "type": "module",

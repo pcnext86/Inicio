@@ -9,10 +9,10 @@ import {
   TIPOS_CIRCUITO, TIPOS_PONTO, TIPOS_MEUS, ALTURA_OMISSAO, NO_TETO, SECCOES, DISJUNTORES, circuitoNovo, verificar,
   nomePonto, fmt, propostaAtribuicao, circuitosEmFalta, listaMaterial, gruposDiferenciais, posQuadro, sugestao, TENSAO,
 } from './regras.js';
-import { novidades, mostrarAviso, marcarVisto, aoGravar, juntarRespostas, responder, pedidosPara } from './ligacoes.js';
+import { novidades, mostrarAviso, marcarVisto, aoGravar, juntarRespostas, responder, pedidosPara, nomeApp } from './ligacoes.js';
 import { abrirDestino, escolherCaminho, escolherFicheiro, plataforma, descarregar, CAMINHO_WINDOWS } from './ficheiros.js';
 
-export const VERSAO = '0.2.0';
+export const VERSAO = '0.3.0';
 const $ = (s, e = document) => e.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const CORES = ['#e03131', '#1971c2', '#2f9e44', '#f08c00', '#9c36b5', '#0c8599', '#c2255c', '#5c940d', '#e8590c', '#3b5bdb', '#862e9c', '#087f5b'];
@@ -135,6 +135,50 @@ function posFusao(r, discoDoc) {
   return feitos.length ? `Respondi a ${feitos.length} pedido(s) de circuito: ${feitos.join('; ')}.` : '';
 }
 
+const SECCAO_DISJ = { 10: 1.5, 16: 2.5, 20: 2.5, 25: 4, 32: 6, 40: 10, 50: 16, 63: 16 };
+/** Faz o que outra app pediu (ponto de luz, tomada, circuito dedicado). Devolve o texto da resposta. */
+function cumprirPedido(p) {
+  const d = p.dados || {};
+  if (p.tipo === 'ponto_luz' || p.tipo === 'tomada') {
+    const div = divisaoDe(est.doc, d.divisao);
+    if (!div) throw new Error(`a divisão ${d.divisao} já não existe`);
+    garantirQuadro();
+    const tipo = d.tipoPonto || (p.tipo === 'ponto_luz' ? 'luz_teto' : 'tomada');
+    const id = novoId(est.doc, 'pt', `${tipo}-${div.id}`);
+    const pt = { id, tipo, quantidade: 1, divisao: div.id, parede: d.parede || null, movel: null, pos: d.pos || null, tensao: TENSAO, potencia: d.potencia || null, circuito: null,
+      nota: `Pedido de ${nomeApp(p.de)}: ${p.titulo}`, pedido: p.id };
+    if (!pt.pos) { const xs = div.contorno.map((v) => v[0]), ys = div.contorno.map((v) => v[1]); pt.pos = { x: Math.round((Math.min(...xs) + Math.max(...xs)) / 2), y: Math.round((Math.min(...ys) + Math.max(...ys)) / 2), z: tipo === 'luz_teto' ? div.peDireito || 2600 : ALTURA_OMISSAO[tipo] ?? 300 }; }
+    pt.posPlanta = posPlanta(est.doc, pt);
+    let cid;
+    if (d.dedicado) { cid = novoCircuito(d.sugestao === 'maquinas' ? 'maquinas' : 'outro', `${d.nome || TIPOS_PONTO[tipo] || tipo} (${div.nome || div.id})`); }
+    else {
+      const tc = TIPOS_CIRCUITO[d.sugestao] ? d.sugestao : sugestao(pt);
+      const c = circuitos().find((c) => c.tipo === tc && pontos().some((q) => q.circuito === c.id && q.divisao === div.id));
+      cid = c ? c.id : novoCircuito(tc, `${(TIPOS_CIRCUITO[tc] || TIPOS_CIRCUITO.outro).nome} ${(div.nome || div.id).toLowerCase()}`);
+    }
+    pt.circuito = cid;
+    guardarMeu(est.doc, est.alt, 'pontos', pt);
+    return `Criei o ponto ${TIPOS_PONTO[tipo] || tipo} (${id})${cid ? ` no circuito ${nomeCircuito(cid) || cid}` : ', ainda sem circuito'}.`;
+  }
+  if (p.tipo === 'circuito') {
+    const refs = (p.ref || []).filter((id) => pontos().some((q) => q.id === id));
+    if (!refs.length) return 'Os pontos já não existem.';
+    garantirQuadro();
+    if (d.dedicado) {
+      const dj = Math.max(16, +d.disjuntor || 16);
+      const cid = novoCircuito('outro', p.titulo.replace(/^Circuito dedicado( \([^)]*\))? para /, '').replace(/, \d+ W$/, '').slice(0, 60) + ' (dedicado)');
+      const c = circuitos().find((x) => x.id === cid);
+      if (c) { c.disjuntor = dj; c.seccao = +d.seccao || SECCAO_DISJ[dj] || 2.5; }
+      for (const id of refs) atribuirCircuito(est.doc, est.alt, id, cid);
+      return `Criei o circuito dedicado ${c ? c.nome : cid} (${dj} A, ${c ? c.seccao : '?'} mm²).`;
+    }
+    const prop = propostaAtribuicao(est.doc).filter((x) => refs.includes(x.ponto));
+    for (const x of prop) atribuirCircuito(est.doc, est.alt, x.ponto, x.circuito);
+    return prop.length ? `Atribuí circuito a ${prop.length} ponto(s).` : 'Atribuí à mão.';
+  }
+  return '';
+}
+
 function avisoLigacoes() {
   const alvo = $('#lig-el'); if (!alvo || !est.doc) return;
   const nov = novidades(est.lido || est.doc, APP);
@@ -147,7 +191,11 @@ function avisoLigacoes() {
       if (circuitosEmFalta(est.doc).length) criarSugeridos(); else atribuirAuto();
     },
     ignorar: (apps) => { marcarVisto(est.doc, APP, { referencia: est.lido || est.doc, fontesApps: apps }); est.alt.ligacoes = true; alterado(); },
-    responder: (p, estado, texto) => { responder(est.doc, p.id, APP, estado, texto); est.alt.ligacoes = true; alterado(); },
+    responder: (p, estado, texto) => {
+      let t = texto;
+      if (estado === 'feito') { try { t = cumprirPedido(p) || texto; } catch (e) { msg('Não consegui fazer o pedido: ' + (e.message || e), 'erro'); return; } if (t) msg(t, 'ok'); }
+      responder(est.doc, p.id, APP, estado, t); est.alt.ligacoes = true; alterado();
+    },
     abrirPedido: (p) => { const id = (p.ref || []).find((x) => pontos().some((q) => q.id === x)); if (id) { est.selecionado = { tipo: 'ponto', id }; est.separador = 'planta'; est.filtroDiv = ''; render(); } },
   });
 }
