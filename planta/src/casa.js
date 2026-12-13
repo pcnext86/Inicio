@@ -293,7 +293,7 @@ const posPlantaDe = (div, pos) =>
  * Junta as alterações desta sessão (`mem` + `alt`) à versão mais recente do disco (`disco`).
  * Devolve {doc, avisos}. Não mexe em `disco`.
  */
-export function fundir(disco, mem, alt, { agora = new Date(), versaoApp = '0.0.0' } = {}) {
+export function fundir(disco, mem, alt, { agora = new Date(), versaoApp = '0.0.0', nomeApp = 'Planta' } = {}) {
   const out = garantirEstrutura(clone(disco));
   const avisos = [];
   const apagadas = new Set();
@@ -336,7 +336,7 @@ export function fundir(disco, mem, alt, { agora = new Date(), versaoApp = '0.0.0
   }
   out.revisao = (Number(out.revisao) || 0) + 1;
   out.atualizado = agora.toISOString();
-  out.atualizadoPor = `Planta ${versaoApp}`;
+  out.atualizadoPor = `${nomeApp} ${versaoApp}`;
   return { doc: out, avisos };
 }
 

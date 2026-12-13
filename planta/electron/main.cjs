@@ -66,7 +66,7 @@ function criarJanela() {
     height: 900,
     minWidth: 900,
     minHeight: 600,
-    title: 'Planta',
+    title: 'Planta – divisões',
     backgroundColor: '#f6f7f9',
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.cjs') },
   });
@@ -74,7 +74,7 @@ function criarJanela() {
   win.loadFile(path.join(__dirname, '..', 'www', 'index.html'));
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.session.on('will-download', (_e, item) => {
-    item.setSaveDialogOptions({ defaultPath: path.join(app.getPath('documents'), 'Planta', item.getFilename()) });
+    item.setSaveDialogOptions({ defaultPath: path.join(app.getPath('documents'), 'PlantaDivisoes', item.getFilename()) });
   });
 }
 

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Planta</string>
-    <string name="title_activity_main">Planta</string>
-    <string name="package_name">pt.planta.app</string>
-    <string name="custom_url_scheme">pt.planta.app</string>
+    <string name="app_name">Planta – divisões</string>
+    <string name="title_activity_main">Planta – divisões</string>
+    <string name="package_name">pt.planta.divisoes</string>
+    <string name="custom_url_scheme">pt.planta.divisoes</string>
 </resources>

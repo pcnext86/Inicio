@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace "pt.planta.app"
+    namespace "pt.planta.divisoes"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "pt.planta.app"
+        applicationId "pt.planta.divisoes"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 2

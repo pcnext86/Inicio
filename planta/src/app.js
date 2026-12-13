@@ -11,6 +11,7 @@ import { abrirDestino, escolherCaminho, escolherFicheiro, plataforma, descarrega
 import { Vista2D } from './vista2d.js';
 
 export const VERSAO = '0.1.1';
+export const NOME_APP = 'Planta divisões';
 const $ = (s, e = document) => e.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const fmt = (v, d = 0) => Number(v || 0).toLocaleString('pt-PT', { maximumFractionDigits: d, minimumFractionDigits: d });
@@ -96,7 +97,7 @@ async function gravar() {
   try {
     if (est.destino?.podeGravar && !est.substituir) {
       const r = await est.destino.ler();
-      const p = prepararGravacao(r.existe ? r.texto : null, est.doc, est.alt, { versaoApp: VERSAO });
+      const p = prepararGravacao(r.existe ? r.texto : null, est.doc, est.alt, { versaoApp: VERSAO, nomeApp: NOME_APP });
       const w = await est.destino.gravar(p.texto);
       est.doc = p.doc; est.marca = w.marca;
       p.avisos.forEach((a) => avisar(a, 'aviso', 9000));
@@ -104,11 +105,11 @@ async function gravar() {
       const dest = abrirDestino();
       const r = await dest.ler();
       const base = est.substituir || !r.existe ? null : r.texto;
-      const p = prepararGravacao(base, est.doc, est.alt, { versaoApp: VERSAO });
+      const p = prepararGravacao(base, est.doc, est.alt, { versaoApp: VERSAO, nomeApp: NOME_APP });
       const w = await dest.gravar(p.texto);
       est.destino = dest; est.substituir = false; est.doc = p.doc; est.marca = w.marca;
     } else {
-      const p = prepararGravacao(null, est.doc, est.alt, { versaoApp: VERSAO });
+      const p = prepararGravacao(null, est.doc, est.alt, { versaoApp: VERSAO, nomeApp: NOME_APP });
       est.doc = p.doc;
       descarregar('casa.json', p.texto);
     }
@@ -614,7 +615,7 @@ function montar() {
   app.dataset.montado = '1';
   app.innerHTML = `
   <header>
-    <span class="marca">Planta <small>${VERSAO}</small></span>
+    <span class="marca">Planta – divisões <small>${VERSAO}</small></span>
     <span class="ficheiro" id="ficheiro"></span>
     <span class="botoes">
       <button id="b-desfazer" title="Desfazer (Ctrl+Z)">↶</button>

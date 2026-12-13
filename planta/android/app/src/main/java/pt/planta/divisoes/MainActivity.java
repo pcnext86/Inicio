@@ -1,4 +1,4 @@
-package pt.planta.app;
+package pt.planta.divisoes;
 
 import com.getcapacitor.BridgeActivity;
 

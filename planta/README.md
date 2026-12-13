@@ -1,4 +1,6 @@
-# Planta
+# Planta – divisões
+
+Na Loja e no telemóvel chama-se **Planta – divisões** (pacote `pt.planta.divisoes`, .exe `PlantaDivisoes`), para conviver com a outra app "Planta da casa" (`pt.planta.app`).
 
 Desenha a planta da casa: pisos empilhados, divisões com qualquer forma, paredes com espessura, portas e janelas
 com alturas e o pé-direito real, em 2D e em 3D. É a **dona das `divisoes`** no ficheiro comum `casa.json`
@@ -40,7 +42,7 @@ e mostra o que encontrou antes de juntar. **Nunca escreve na Casa 3D.**
   para os móveis não saírem do sítio.
 - **Antes de gravar volta a ler o disco** e reaplica só as divisões que mudaste por cima da versão mais recente.
   Grava em `casa.json.tmp`, guarda a anterior em `casa.json.bak` e muda o nome. `revisao` += 1,
-  `atualizado`, `atualizadoPor = "Planta 0.1.1"`.
+  `atualizado`, `atualizadoPor = "Planta divisões 0.1.1"`.
 - Nos móveis só mexe em campos partilhados: se apagares uma divisão, os móveis dela ficam “por colocar”
   (`divisao`, `parede`, `distancia`, `pos` a `null`). Recalcula `posPlanta` (campo calculado) dos móveis e pontos das divisões que mudaste.
 - Vigia o ficheiro: se outra app gravar, relê-o (ou, com alterações por gravar, junta-as ao gravar).
@@ -62,7 +64,7 @@ npm install
 npm test          # casa.json (fusão, regras de convivência, ids), geometria e importação da Casa 3D
 npm run build     # junta tudo em www/app.js
 npm run web       # http://localhost:8080 (http://localhost:8080/?exemplo abre o exemplo)
-npm run zip       # dist/Planta-0.1.1-windows.zip com o .exe portátil
+npm run zip       # dist/PlantaDivisoes-0.1.1-windows.zip com o .exe portátil
 npm run apk       # android/app/build/outputs/apk/debug/app-debug.apk (precisa do Android SDK)
 ```
 
