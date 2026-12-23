@@ -1,0 +1,6 @@
+{
+  "appId": "pt.casa.orcamento",
+  "appName": "Orçamento e obras",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
