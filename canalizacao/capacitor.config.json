@@ -1,0 +1,6 @@
+{
+  "appId": "pt.canalizacao.app",
+  "appName": "Canalização",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
