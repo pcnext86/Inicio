@@ -1,0 +1,69 @@
+# Compila o .apk do Decorador (Android e Quest 3 como painel 2D).
+# Usa a chave de depuração criada no próprio runner: nenhuma chave de assinatura fica no repositório.
+name: Decorador APK
+
+on:
+  push:
+    branches: [decorador]
+    paths:
+      - 'decorador/**'
+      - '.github/workflows/decorador-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: decorador
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: decorador/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Dependências
+        run: npm ci
+
+      - name: Testes
+        run: npm test
+
+      - name: Juntar a app (www/app.js)
+        run: npm run build
+
+      - name: Copiar para o projeto Android
+        run: npx cap sync android
+
+      - name: Compilar o .apk
+        working-directory: decorador/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Dar nome ao .apk
+        run: |
+          VERSAO=$(node -p "require('./package.json').version")
+          mkdir -p ../saida
+          cp android/app/build/outputs/apk/debug/app-debug.apk "../saida/Decorador-${VERSAO}.apk"
+          ls -la ../saida
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Decorador-apk
+          path: saida/*.apk
+          retention-days: 30
