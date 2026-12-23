@@ -1,0 +1,6 @@
+{
+  "appId": "pt.climatizacao.app",
+  "appName": "Climatização",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
