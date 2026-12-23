@@ -1,0 +1,433 @@
+# =============================================================================
+#  Dashboard: Redes Rádio  (Zigbee / Thread-Matter / Z-Wave / BLE)
+#  Para Home Assistant. Só usa cards nativos (core) - nao precisa de HACS.
+#  Auto-deteta os protocolos instalados: o que nao tiveres aparece como
+#  "nao detetado" em vez de dar erro.
+#
+#  Instalacao:
+#    Definicoes > Dashboards > + Adicionar dashboard > Novo do zero
+#    Abrir > lapis (editar) > menu (3 pontos) > Editor de configuracao em bruto
+#    Apagar tudo e colar este ficheiro > Guardar
+# =============================================================================
+
+title: Redes Rádio
+views:
+
+# -----------------------------------------------------------------------------
+# 1. RESUMO
+# -----------------------------------------------------------------------------
+  - title: Resumo
+    path: resumo
+    icon: mdi:access-point-network
+    cards:
+
+      - type: markdown
+        title: Protocolos detetados
+        content: |
+          {% set zha      = integration_entities('zha') | count %}
+          {% set zwave    = integration_entities('zwave_js') | count %}
+          {% set matter   = integration_entities('matter') | count %}
+          {% set thread   = integration_entities('otbr') | count %}
+          {% set z2m      = states.sensor | map(attribute='entity_id')
+                              | select('search','_linkquality$') | list | count %}
+          {% set ble_domains = ['bthome','xiaomi_ble','govee_ble','switchbot','oralb',
+             'inkbird','qingping','sensorpush','thermopro','moat','ruuvitag_ble',
+             'airthings_ble','aranet','ld2410_ble','ibeacon','private_ble_device',
+             'yalexs_ble','melnor','kegtron','led_ble','snooz','eq3btsmart',
+             'medcom_ble','tilt_ble','bluemaestro','am43','fjaraskupan',
+             'gardena_bluetooth','mopeka','leaone','xiaomi_miio','bluetooth_le_tracker'] %}
+          {% set ns = namespace(ble=0, doms=[]) %}
+          {% for d in ble_domains %}
+            {% set c = integration_entities(d) | count %}
+            {% if c > 0 %}
+              {% set ns.ble = ns.ble + c %}
+              {% set ns.doms = ns.doms + [d] %}
+            {% endif %}
+          {% endfor %}
+
+          | Protocolo | Estado | Entidades |
+          |---|---|---:|
+          | **Zigbee (ZHA)** | {{ '🟢 ativo' if zha > 0 else '⚪ não detetado' }} | {{ zha }} |
+          | **Zigbee2MQTT** | {{ '🟢 ativo' if z2m > 0 else '⚪ não detetado' }} | {{ z2m }} |
+          | **Matter** | {{ '🟢 ativo' if matter > 0 else '⚪ não detetado' }} | {{ matter }} |
+          | **Thread** | ℹ️ ver [painel](/config/thread) | n/d |
+          | **Z-Wave JS** | {{ '🟢 ativo' if zwave > 0 else '⚪ não detetado' }} | {{ zwave }} |
+          | **Bluetooth LE** | {{ '🟢 ativo' if ns.ble > 0 else '⚪ não detetado' }} | {{ ns.ble }} |
+
+          {% if ns.doms | count > 0 %}
+          *Integrações BLE:* {{ ns.doms | join(', ') }}
+          {% endif %}
+
+      - type: markdown
+        title: Dispositivos indisponíveis
+        content: |
+          {% set ns = namespace(rows=[]) %}
+          {% for dom in ['zha','zwave_js','matter','bthome','xiaomi_ble','govee_ble',
+                         'switchbot','ibeacon','aranet','ld2410_ble','yalexs_ble'] %}
+            {% for e in integration_entities(dom) %}
+              {% if states(e) in ['unavailable','unknown'] and not is_state_attr(e,'restored', true) %}
+                {% set ns.rows = ns.rows + [[dom, e]] %}
+              {% endif %}
+            {% endfor %}
+          {% endfor %}
+          {% if ns.rows | count == 0 %}
+          ✅ Nenhum dispositivo indisponível.
+          {% else %}
+          ⚠️ **{{ ns.rows | count }}** entidades sem resposta:
+
+          | Integração | Entidade |
+          |---|---|
+          {% for r in ns.rows[:40] %}| {{ r[0] }} | `{{ r[1] }}` |
+          {% endfor %}
+          {% if ns.rows | count > 40 %}
+          *(mostradas as primeiras 40 de {{ ns.rows | count }})*
+          {% endif %}
+          {% endif %}
+
+      - type: markdown
+        title: Baterias fracas
+        content: |
+          {% set ns = namespace(rows=[]) %}
+          {% for e in states.sensor
+               | selectattr('attributes.device_class','defined')
+               | selectattr('attributes.device_class','eq','battery') | list %}
+            {% set v = e.state | int(-1) %}
+            {% if v >= 0 and v <= 25 %}
+              {% set nome = e.name | replace(' Battery level','') | replace(' battery level','')
+                             | replace(' Battery','') | replace(' battery','') %}
+              {% set ns.rows = ns.rows + [[v, nome]] %}
+            {% endif %}
+          {% endfor %}
+          {% if ns.rows | count == 0 %}
+          ✅ Todas as baterias acima de 25%.
+          {% else %}
+          | Dispositivo | Bateria |
+          |---|---:|
+          {% for r in ns.rows | sort(attribute='0') %}| {{ r[1] }} | {{ '🔴' if r[0] <= 10 else '🟠' }} {{ r[0] }}% |
+          {% endfor %}
+          {% endif %}
+
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: button
+            name: Mapa Zigbee (ZHA)
+            icon: mdi:zigbee
+            tap_action:
+              action: url
+              url_path: /config/zha/visualization
+          - type: button
+            name: Painel Z-Wave
+            icon: mdi:z-wave
+            tap_action:
+              action: url
+              url_path: /config/zwave_js/dashboard
+          - type: button
+            name: Painel Thread
+            icon: mdi:thread
+            tap_action:
+              action: url
+              url_path: /config/thread
+          - type: button
+            name: Integração Matter
+            icon: mdi:matter
+            tap_action:
+              action: url
+              url_path: /config/integrations/integration/matter
+          - type: button
+            name: Bluetooth
+            icon: mdi:bluetooth
+            tap_action:
+              action: url
+              url_path: /config/integrations/integration/bluetooth
+          - type: button
+            name: Todas as integrações
+            icon: mdi:puzzle
+            tap_action:
+              action: url
+              url_path: /config/integrations
+
+# -----------------------------------------------------------------------------
+# 2. ZIGBEE
+# -----------------------------------------------------------------------------
+  - title: Zigbee
+    path: zigbee
+    icon: mdi:zigbee
+    cards:
+
+      - type: markdown
+        title: Mapa da malha Zigbee
+        content: |
+          {% set zha = integration_entities('zha') | count %}
+          {% set z2m = states.sensor | map(attribute='entity_id')
+                        | select('search','_linkquality$') | list | count %}
+          {% if zha > 0 %}
+          **ZHA detetado** — o mapa real da malha está no painel nativo:
+
+          → [Abrir visualização ZHA](/config/zha/visualization)
+
+          (em alternativa: Definições › Dispositivos e serviços › ZHA ›
+          coordenador › **Mostrar mapa**)
+          {% endif %}
+          {% if z2m > 0 %}
+          **Zigbee2MQTT detetado** — o mapa está na própria interface do Z2M,
+          no separador **Map**. Abre o Z2M pela barra lateral ou pelo add-on.
+          {% endif %}
+          {% if zha == 0 and z2m == 0 %}
+          ⚪ Nenhuma integração Zigbee detetada nesta instância.
+          {% endif %}
+
+      - type: markdown
+        title: Qualidade de ligação (ZHA)
+        content: |
+          {% set devs = integration_entities('zha') | map('device_id')
+                          | reject('none') | unique | list %}
+          {% if devs | count == 0 %}
+          ⚪ ZHA não detetado.
+          {% else %}
+          {% set ns = namespace(rows=[], nolqi=0) %}
+          {% for dev in devs %}
+            {% set ents = device_entities(dev) %}
+            {% set lqi  = ents | select('search','_lqi$') | list | first %}
+            {% set rssi = ents | select('search','_rssi$') | list | first %}
+            {% set nome = device_attr(dev,'name_by_user') or device_attr(dev,'name') %}
+            {% if lqi %}
+              {% set v = states(lqi) | int(-1) %}
+              {% set bar = '🔴' if v < 60 else ('🟠' if v < 130 else '🟢') %}
+              {% set ns.rows = ns.rows + [[v, nome, bar,
+                   (states(rssi) ~ ' dBm') if rssi else '—']] %}
+            {% else %}
+              {% set ns.nolqi = ns.nolqi + 1 %}
+            {% endif %}
+          {% endfor %}
+          {% if ns.rows | count > 0 %}
+          | Dispositivo | LQI | RSSI |
+          |---|---:|---:|
+          {% for r in ns.rows | sort(attribute='0') %}| {{ r[1] }} | {{ r[2] }} {{ r[0] }} | {{ r[3] }} |
+          {% endfor %}
+
+          *LQI: <60 fraco · 60-130 razoável · >130 bom*
+          {% endif %}
+          {% if ns.nolqi > 0 %}
+
+          ℹ️ **{{ ns.nolqi }}** dispositivos ZHA sem sensor de LQI. Estes sensores
+          vêm desativados de origem: abre o dispositivo › **+{{ ns.nolqi }} entidades
+          desativadas** › ativa *LQI* e *RSSI*.
+          {% endif %}
+          {% endif %}
+
+      - type: markdown
+        title: Qualidade de ligação (Zigbee2MQTT)
+        content: |
+          {% set lqs = states.sensor | map(attribute='entity_id')
+                        | select('search','_linkquality$') | list %}
+          {% if lqs | count == 0 %}
+          ⚪ Zigbee2MQTT não detetado.
+          {% else %}
+          {% set ns = namespace(rows=[]) %}
+          {% for e in lqs %}
+            {% set v = states(e) | int(-1) %}
+            {% set nome = state_attr(e,'friendly_name') | replace(' linkquality','')
+                          | replace(' Linkquality','') %}
+            {% set bar = '🔴' if v < 60 else ('🟠' if v < 130 else '🟢') %}
+            {% set ns.rows = ns.rows + [[v, nome, bar]] %}
+          {% endfor %}
+          | Dispositivo | Link quality |
+          |---|---:|
+          {% for r in ns.rows | sort(attribute='0') %}| {{ r[1] }} | {{ r[2] }} {{ r[0] }} |
+          {% endfor %}
+          {% endif %}
+
+# -----------------------------------------------------------------------------
+# 3. THREAD / MATTER
+# -----------------------------------------------------------------------------
+  - title: Thread / Matter
+    path: thread-matter
+    icon: mdi:thread
+    cards:
+
+      - type: markdown
+        title: Mapa Thread
+        content: |
+          {% set matter = integration_entities('matter') | count %}
+          {% set otbr   = integration_entities('otbr') | count %}
+          {% if matter == 0 and otbr == 0 %}
+          ⚪ Sem dispositivos Matter. Se tens um border router Thread, confirma no
+          → [painel Thread](/config/thread) — o HA não o expõe como entidade, por
+          isso esta deteção automática não o consegue ver.
+          {% else %}
+          O Home Assistant **não tem** um mapa de topologia Thread completo.
+          O que existe:
+
+          - → [Painel Thread](/config/thread) — redes e border routers detetados
+            (serve sobretudo para juntar redes numa só)
+          - **Add-on OpenThread Border Router** — tem um mapa de topologia na sua
+            web UI, mas normalmente só mostra os *routers*, não os end devices
+          - **Add-on Matter Server** — versões recentes têm um separador *Thread*
+            com o diagrama da malha
+
+          → [Integração Matter](/config/integrations/integration/matter)
+          {% endif %}
+
+      - type: markdown
+        title: Dispositivos Matter
+        content: |
+          {% set devs = integration_entities('matter') | map('device_id')
+                          | reject('none') | unique | list %}
+          {% if devs | count == 0 %}
+          ⚪ Nenhum dispositivo Matter.
+          {% else %}
+          **{{ devs | count }}** dispositivos Matter:
+
+          | Dispositivo | Fabricante | Estado |
+          |---|---|---|
+          {% for dev in devs %}
+          {%- set ents = device_entities(dev) %}
+          {%- set ok = ents | reject('is_state','unavailable') | list | count -%}
+          | {{ device_attr(dev,'name_by_user') or device_attr(dev,'name') }} | {{ device_attr(dev,'manufacturer') or '—' }} | {{ '🟢 ok' if ok > 0 else '🔴 sem resposta' }} |
+          {% endfor %}
+          {% endif %}
+
+# -----------------------------------------------------------------------------
+# 4. Z-WAVE
+# -----------------------------------------------------------------------------
+  - title: Z-Wave
+    path: zwave
+    icon: mdi:z-wave
+    cards:
+
+      - type: markdown
+        title: Mapa da rede Z-Wave
+        content: |
+          {% if integration_entities('zwave_js') | count == 0 %}
+          ⚪ Z-Wave JS não detetado nesta instância.
+          {% else %}
+          → [Painel Z-Wave JS](/config/zwave_js/dashboard)
+
+          O mapa nativo está em Definições › Dispositivos e serviços › Z-Wave ›
+          **Mostrar mapa**.
+
+          ⚠️ Atenção: esse mapa desenha os *vizinhos reportados* por cada nó, não
+          as rotas reais. É indicativo. Para um grafo fiável (rotas, qualidade de
+          ligação, RSSI de fundo) usa o add-on **Z-Wave JS UI** › *Network graph*.
+          {% endif %}
+
+      - type: markdown
+        title: Nós Z-Wave
+        content: |
+          {% set devs = integration_entities('zwave_js') | map('device_id')
+                          | reject('none') | unique | list %}
+          {% if devs | count == 0 %}
+          ⚪ Z-Wave JS não detetado.
+          {% else %}
+          | Nó | Estado | Bateria |
+          |---|---|---:|
+          {% for dev in devs %}
+          {%- set ents = device_entities(dev) %}
+          {%- set st = ents | select('search','_node_status$') | list | first %}
+          {%- set bat = ents | select('search','_battery_level$') | list | first %}
+          {%- set nome = device_attr(dev,'name_by_user') or device_attr(dev,'name') -%}
+          | {{ nome }} | {% if st %}{{ '🟢' if states(st) == 'alive' else ('🟠' if states(st) == 'asleep' else '🔴') }} {{ states(st) }}{% else %}—{% endif %} | {% if bat %}{{ states(bat) }}%{% else %}rede{% endif %} |
+          {% endfor %}
+
+          *Sem coluna de estado? Ativa o sensor "Node status" em cada dispositivo
+          (vem desativado de origem).*
+          {% endif %}
+
+# -----------------------------------------------------------------------------
+# 5. BLUETOOTH LE
+# -----------------------------------------------------------------------------
+  - title: Bluetooth
+    path: ble
+    icon: mdi:bluetooth
+    cards:
+
+      - type: markdown
+        title: Sobre o BLE
+        content: |
+          O Bluetooth LE **não tem mapa de malha** — não é mesh. Cada dispositivo
+          fala diretamente com o adaptador ou com um *Bluetooth proxy* (ESPHome).
+          O que interessa ver é a **cobertura**: o RSSI de cada dispositivo e onde
+          estão os proxies.
+
+          → [Integração Bluetooth](/config/integrations/integration/bluetooth)
+          (lista adaptadores e proxies ativos)
+
+      - type: markdown
+        title: Cobertura BLE (RSSI)
+        content: |
+          {% set ns = namespace(rows=[]) %}
+          {% for e in states.sensor
+               | selectattr('attributes.device_class','defined')
+               | selectattr('attributes.device_class','eq','signal_strength') | list %}
+            {% if e.attributes.unit_of_measurement == 'dBm'
+                  and 'wifi' not in e.entity_id and 'wi_fi' not in e.entity_id %}
+              {% set v = e.state | int(0) %}
+              {% set bar = '🔴' if v < -90 else ('🟠' if v < -75 else '🟢') %}
+              {% set ns.rows = ns.rows + [[v, e.name | replace(' Signal strength','')
+                                  | replace(' signal strength',''), bar]] %}
+            {% endif %}
+          {% endfor %}
+          {% if ns.rows | count == 0 %}
+          ⚪ Nenhum sensor de RSSI encontrado. Nos dispositivos BLE, o sensor
+          *Signal strength* vem desativado de origem — ativa-o na página do
+          dispositivo para o veres aqui.
+          {% else %}
+          | Dispositivo | RSSI |
+          |---|---:|
+          {% for r in ns.rows | sort(attribute='0') %}| {{ r[1] }} | {{ r[2] }} {{ r[0] }} dBm |
+          {% endfor %}
+
+          *RSSI: < -90 fraco · -90 a -75 razoável · > -75 bom.
+          Fraco = pôr um Bluetooth proxy mais perto.*
+          {% endif %}
+
+      - type: markdown
+        title: Dispositivos BLE por integração
+        content: |
+          {% set ble_domains = ['bthome','xiaomi_ble','govee_ble','switchbot','oralb',
+             'inkbird','qingping','sensorpush','thermopro','moat','ruuvitag_ble',
+             'airthings_ble','aranet','ld2410_ble','ibeacon','private_ble_device',
+             'yalexs_ble','melnor','kegtron','led_ble','snooz','eq3btsmart',
+             'medcom_ble','tilt_ble','bluemaestro','am43','fjaraskupan',
+             'gardena_bluetooth','mopeka','leaone'] %}
+          {% set ns = namespace(rows=[]) %}
+          {% for dom in ble_domains %}
+            {% set devs = integration_entities(dom) | map('device_id')
+                            | reject('none') | unique | list %}
+            {% if devs | count > 0 %}
+              {% set ns.rows = ns.rows + [[dom, devs | count]] %}
+            {% endif %}
+          {% endfor %}
+          {% if ns.rows | count == 0 %}
+          ⚪ Nenhuma integração BLE conhecida detetada.
+          {% else %}
+          | Integração | Dispositivos |
+          |---|---:|
+          {% for r in ns.rows %}| {{ r[0] }} | {{ r[1] }} |
+          {% endfor %}
+          {% endif %}
+
+# =============================================================================
+#  OPCIONAL - mapas embebidos e cards HACS
+#  Descomenta o que te servir. Deixei de fora por omissao porque iframes e
+#  cards de terceiros sao a parte que mais vezes parte com updates.
+# =============================================================================
+#
+#  Mapa ZHA embebido na propria view (mesma origem, funciona em HAOS):
+#      - type: iframe
+#        url: /config/zha/visualization
+#        aspect_ratio: 100%
+#
+#  Mapa Zigbee2MQTT embebido - substitui <SLUG> pelo endereco que ves na barra
+#  do browser quando abres o Z2M (ex: /a0d7b954_zigbee2mqtt/ingress):
+#      - type: iframe
+#        url: /<SLUG>/ingress
+#        aspect_ratio: 100%
+#
+#  Cards HACS que valem a pena (instalar via HACS > Frontend):
+#    - "Zigbee Map"  -> painel de mapa em tempo real, suporta ZHA e Z2M
+#    - "zigbee2mqtt-networkmap" -> mapa Z2M dentro do Lovelace
+#    - "auto-entities" -> listas dinamicas em vez das tabelas markdown acima
+# =============================================================================
