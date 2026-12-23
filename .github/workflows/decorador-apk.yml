@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # só para pôr o .apk numa pré-release (decorador-v<versão>)
 
 jobs:
   apk:
@@ -66,3 +66,17 @@ jobs:
           name: Decorador-apk
           path: saida/*.apk
           retention-days: 30
+
+      - name: Pôr o .apk numa pré-release (download direto)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSAO=$(node -p "require('./package.json').version")
+          TAG="decorador-v${VERSAO}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" ../saida/*.apk --clobber
+          else
+            gh release create "$TAG" ../saida/*.apk --target "$GITHUB_SHA" --prerelease \
+              --title "Decorador ${VERSAO} (Android / Quest 3)" \
+              --notes "APK de teste do Decorador ${VERSAO}, compilado automaticamente a partir do ramo decorador. Assinado com a chave de depuração do runner."
+          fi
