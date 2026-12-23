@@ -1,0 +1,56 @@
+{
+  "name": "canalizacao",
+  "version": "0.1.0",
+  "description": "Canalização: projeto da água fria e quente, esgotos e ventilação da casa a partir do casa.json (redes, diâmetros, isométrico, material e orçamento).",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "author": "Sergio",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "web": "npm run build && npx --yes http-server www -p 8080 -c-1",
+    "exe": "npm run build && electron-builder --win portable",
+    "apk": "npm run build && npx cap sync android && cd android && ./gradlew assembleDebug",
+    "apk:win": "npm run build && npx cap sync android && cd android && gradlew.bat assembleDebug",
+    "zip": "npm run exe && node scripts/zip.mjs"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.4.0",
+    "@capacitor/cli": "^7.4.0",
+    "@capacitor/core": "^7.4.0",
+    "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/share": "^7.0.4",
+    "electron": "^38.0.0",
+    "electron-builder": "^26.0.0",
+    "esbuild": "^0.25.0"
+  },
+  "build": {
+    "appId": "pt.canalizacao.app",
+    "productName": "Canalizacao",
+    "files": [
+      "electron/**",
+      "www/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "Canalizacao-${version}-portable.exe"
+    }
+  },
+  "dependencies": {}
+}
