@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Redes</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<header>
+  <h1>Redes</h1>
+  <div class="cabec-dir">
+    <span id="ponto" class="ponto"></span><span id="ponto-texto"></span>
+    <button id="sair" class="lig">Sair</button>
+  </div>
+</header>
+
+<nav class="abas">
+  <button class="aba on" data-vista="resumo">Resumo</button>
+  <button class="aba" data-vista="energia">Energia</button>
+  <button class="aba" data-vista="zigbee">Zigbee</button>
+  <button class="aba" data-vista="matter">Matter</button>
+  <button class="aba" data-vista="zwave">Z-Wave</button>
+  <button class="aba" data-vista="ble">Bluetooth</button>
+</nav>
+
+<main>
+  <!-- Ecra 1: ligar -->
+  <div class="ecra" data-ecra="ligar">
+    <section class="cartao entrada">
+      <h2>Ligar ao Home Assistant</h2>
+      <p class="nota">App para <span id="plataforma">—</span>. Os dados ficam só neste
+        dispositivo; nada é enviado para fora da tua rede.</p>
+
+      <label class="etiqueta" for="endereco">Endereço do Home Assistant</label>
+      <input id="endereco" type="url" inputmode="url" autocomplete="url"
+             placeholder="homeassistant.local:8123" spellcheck="false">
+      <p class="dica">Também serve o IP, por exemplo <code>192.168.1.50:8123</code>.</p>
+
+      <button id="entrar" class="principal">Entrar na conta do Home Assistant</button>
+      <p class="dica">Abre a página de login do teu Home Assistant. A palavra-passe é
+        escrita lá, nunca nesta app.</p>
+
+      <button id="alternar-token" class="ligacao-texto">Prefiro usar um token</button>
+
+      <div id="zona-token" hidden>
+        <label class="etiqueta" for="token">Token de acesso de longa duração</label>
+        <textarea id="token" rows="3" spellcheck="false" placeholder="eyJhbGciOi…"></textarea>
+        <p class="dica">Cria-o no teu perfil do Home Assistant, no fundo da página
+          <a href="#" id="abrir-tokens">Segurança</a>.</p>
+        <button id="usar-token" class="secundario">Ligar com este token</button>
+      </div>
+
+      <p id="estado-ligacao" class="nota"></p>
+      <p id="erro" class="erro" hidden></p>
+    </section>
+  </div>
+
+  <!-- Ecra 2: principal -->
+  <div class="ecra" data-ecra="principal" hidden>
+    <div id="conteudo"></div>
+  </div>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
