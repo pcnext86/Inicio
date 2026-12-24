@@ -32,8 +32,11 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent
 PORT = int(os.environ.get("HOLO_PORT", "4890"))
 MAX_NOTE_CHARS = 40000
-MAX_ORBS = 10
-MAX_NOTES_PER_ORB = 12
+# 0 = sem limite: carrega todas as pastas e todas as notas.
+# Se uma pasta com milhares de notas tornar o ecra lento, poe um numero aqui
+# ou nas variaveis de ambiente HOLO_MAX_ORBES / HOLO_MAX_NOTAS.
+MAX_ORBS = int(os.environ.get("HOLO_MAX_ORBES", "0"))
+MAX_NOTES_PER_ORB = int(os.environ.get("HOLO_MAX_NOTAS", "0"))
 MAX_GRAPH_NOTES = 800
 EXCERPT_CHARS = 700
 CONTEXT_NOTES = 6
@@ -85,7 +88,7 @@ def read_tree():
                 for f in sorted(entry.rglob("*.md"), key=lambda p: str(p).lower()):
                     if visible(f, root) and f.is_file():
                         files.append(read_note(f))
-                        if len(files) >= MAX_NOTES_PER_ORB:
+                        if MAX_NOTES_PER_ORB and len(files) >= MAX_NOTES_PER_ORB:
                             break
                 if files:
                     orbs.append({"name": entry.name, "notes": files})
@@ -94,8 +97,8 @@ def read_tree():
         except OSError:
             continue
     if loose:
-        orbs.insert(0, {"name": "Soltas", "notes": loose[:MAX_NOTES_PER_ORB]})
-    return {"root": str(root), "fallback": fallback, "orbs": orbs[:MAX_ORBS]}
+        orbs.insert(0, {"name": "Soltas", "notes": loose[:MAX_NOTES_PER_ORB] if MAX_NOTES_PER_ORB else loose})
+    return {"root": str(root), "fallback": fallback, "orbs": orbs[:MAX_ORBS] if MAX_ORBS else orbs}
 
 
 # ----------------------------------------------------------------- galáxia (grafo)
