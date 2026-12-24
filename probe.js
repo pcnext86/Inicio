@@ -11,7 +11,9 @@ function glide(a,b,frames){ // interpola x,y entre duas listas de mãos (pose = 
 const none=()=>tick([],12);
 const N=(wx,wy)=>{const p=H.toScreen(wx,wy);return {x:p.x/H.W,y:p.y/H.H};};
 const orbN=i=>N(S.orbs[i].x,S.orbs[i].y);
-const outCards=()=>S.cards.filter(c=>c.state==='out'||c.state==='held');
+// Do topo para baixo: a ultima de S.cards e a que esta desenhada por cima, e
+// portanto a unica garantidamente livre quando as cartas estao em cascata.
+const outCards=()=>S.cards.filter(c=>c.state==='out'||c.state==='held').reverse();
 const hand=(p,pose,extra={})=>({x:p.x,y:p.y,pose,...extra});
 function reset(){H.hardReset();none();}
 function tapAt(p){tick([hand(p,'open')],4);tick([hand(p,'pinch')],6);tick([hand(p,'open')],4);}
@@ -44,9 +46,9 @@ T('largar em movimento dá momento',()=>{fanFirst();const c=outCards()[0],p=grab
   glide([hand(p,'pinch')],[hand({x:p.x+.12,y:p.y},'pinch')],5);tick([hand({x:p.x+.12,y:p.y},'open')],2);const x1=c.x;tick([],6);return c.x>x1+15;});
 T('pinça rápida numa carta abre o leitor',()=>{fanFirst();const c=outCards()[0],p=N(c.x,c.y);tapAt(p);return S.reader===c;});
 T('pinça rápida fecha o leitor',()=>{fanFirst();const c=outCards()[0];tapAt(N(c.x,c.y));tapAt({x:.5,y:.5});return S.reader===null;});
-T('atirar para fora do ecrã evapora',()=>{fanFirst();const c=outCards().slice(-1)[0],p=grabCard(c);
+T('atirar para fora do ecrã evapora',()=>{fanFirst();const c=outCards()[0],p=grabCard(c);
   glide([hand(p,'pinch')],[hand({x:p.x,y:.02},'pinch')],4);tick([hand({x:p.x,y:.02},'open')],3);tick([],25);return c.state==='stored';});
-T('reabrir o orbe traz de volta a nota evaporada',()=>{fanFirst();const c=outCards().slice(-1)[0],p=grabCard(c);
+T('reabrir o orbe traz de volta a nota evaporada',()=>{fanFirst();const c=outCards()[0],p=grabCard(c);
   glide([hand(p,'pinch')],[hand({x:p.x,y:.02},'pinch')],4);tick([hand({x:p.x,y:.02},'open')],3);tick([],25);
   const o=S.orbs[0];while(o.cards.some(k=>k.state==='out'))tapAt(orbN(0)),tick([],40);tapAt(orbN(0));tick([],40);return o.cards.every(k=>k.state==='out');});
 T('arrastar para a margem direita arquiva',()=>{fanFirst();const c=outCards()[0],p=grabCard(c);
@@ -98,6 +100,72 @@ T('encolher funde o modelo de novo',()=>{const m=S.props[0];m.pscale=2.5;m.explo
 T('tecla J liga o modo Jarvis (dourado) e fala',()=>{dispatchEvent(new KeyboardEvent('keydown',{key:'j'}));const ok=S.jarvis&&getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()==='#ffc400'&&S.spoken.some(s=>s.key==='on');dispatchEvent(new KeyboardEvent('keydown',{key:'j'}));return ok&&!S.jarvis;});
 T('arquivar fala em modo Jarvis',()=>{S.jarvis=true;fanFirst();const c=outCards()[0],p=grabCard(c);glide([hand(p,'pinch')],[hand({x:.97,y:.5},'pinch')],20);tick([hand({x:.97,y:.5},'open')],2);return S.spoken.some(s=>s.key==='dock');});
 T('fora do modo Jarvis fica em silêncio',()=>{fanFirst();return S.spoken.length===0;});
+/* ---- cascata ---- */
+T('cascata poe todas as cartas no ecra',()=>{H.cascata();
+  const fora=S.cards.filter(c=>c.state==='out').length;
+  return fora===S.cards.length||`${fora} de ${S.cards.length}`;});
+T('cascata: cada carta fica em escada, abaixo e a direita da anterior',()=>{H.cascata();
+  const alvos=S.cards.filter(c=>c.target).map(c=>H.toScreen(c.target.x,c.target.y));
+  if(alvos.length<2)return 'poucas cartas';
+  let degraus=0;
+  for(let i=1;i<alvos.length;i++) if(alvos[i].y>alvos[i-1].y&&alvos[i].x>alvos[i-1].x) degraus++;
+  // numa so coluna sao todos degraus; com varias colunas ha um salto por coluna
+  return degraus>=alvos.length-1-Math.ceil(alvos.length/4)||`${degraus} degraus em ${alvos.length}`;});
+T('cascata: nenhuma carta sai do ecra',()=>{H.cascata();
+  const fw=H.consts.CARD_W/2,fh=H.consts.CARD_H/2;
+  const maus=S.cards.filter(c=>c.target).map(c=>H.toScreen(c.target.x,c.target.y))
+    .filter(p=>p.x-fw<-2||p.x+fw>H.W+2||p.y-fh<-2||p.y+fh>H.H+2);
+  return maus.length===0||`${maus.length} fora`;});
+T('cascata: a de baixo fica desenhada por cima',()=>{H.cascata();
+  const ord=S.cards.filter(c=>c.state==='out');
+  for(let i=1;i<ord.length;i++){
+    const a=H.toScreen(ord[i-1].target.x,ord[i-1].target.y),b=H.toScreen(ord[i].target.x,ord[i].target.y);
+    if(b.y<a.y&&b.x<a.x)return 'ordem de desenho trocada';}
+  return true;});
+T('cascata nao mexe nas cartas arquivadas',()=>{fanFirst();const c=outCards()[0],p=grabCard(c);
+  glide([hand(p,'pinch')],[hand({x:.97,y:.5},'pinch')],20);tick([hand({x:.97,y:.5},'open')],2);
+  const arquivadas=S.docked.length;H.cascata();
+  return S.docked.length===arquivadas&&arquivadas>0||`arquivadas: ${arquivadas} -> ${S.docked.length}`;});
+T('cascata aguenta ser chamada varias vezes',()=>{H.cascata();H.cascata();H.cascata();
+  return S.cards.filter(c=>c.state==='out').length===S.cards.length;});
+T('tecla C faz a cascata',()=>{dispatchEvent(new KeyboardEvent('keydown',{key:'c'}));
+  return S.cards.filter(c=>c.state==='out').length===S.cards.length;});
+T('depois da cascata ainda se agarra uma carta',()=>{H.cascata();tick([],30);
+  const c=S.cards.filter(x=>x.state==='out').pop();grabCard(c);return c.state==='held';});
+T('em cascata, uma carta de tras agarra-se pelo titulo',()=>{
+  // E isto que faz a cascata valer a pena: as de baixo tem de continuar a dar-se.
+  H.cascata();tick([],80);
+  const vis=S.cards.filter(c=>c.state==='out');
+  if(vis.length<4)return 'poucas cartas';
+  const U=Math.min(H.W,H.H)/800;
+  let ok=0;const alvos=[0,1,Math.floor(vis.length/2),vis.length-1];
+  for(const i of alvos){
+    H.hardReset();tick([],10);H.cascata();tick([],80);
+    const c=S.cards.filter(x=>x.state==='out')[i];
+    const cw=H.consts.CARD_W*U*c.scale,ch=H.consts.CARD_H*U*c.scale;
+    const q=H.toScreen(c.x-cw/2+cw*.22,c.y-ch/2+8);
+    tick([hand({x:q.x/H.W,y:q.y/H.H},'open')],4);
+    tick([hand({x:q.x/H.W,y:q.y/H.H},'pinch')],6);
+    if(c.state==='held')ok++;
+  }
+  return ok===alvos.length||`${ok} de ${alvos.length}`;});
+T('cascata: as colunas nao se tapam umas as outras',()=>{H.cascata();
+  const U=Math.min(H.W,H.H)/800;
+  const vis=S.cards.filter(c=>c.state==='out');
+  if(vis.length<2)return true;
+  const cw=H.consts.CARD_W*U*vis[0].scale;
+  // nenhuma carta pode cobrir por inteiro o canto do titulo de outra
+  let tapadas=0;
+  for(let i=0;i<vis.length;i++){
+    const a=vis[i],pa=H.toScreen(a.target?a.target.x:a.x,a.target?a.target.y:a.y);
+    const ch=H.consts.CARD_H*U*a.scale;
+    const tx=pa.x-cw/2+cw*.22, ty=pa.y-ch/2+8;
+    for(let j=i+1;j<vis.length;j++){
+      const b=vis[j],pb=H.toScreen(b.target?b.target.x:b.x,b.target?b.target.y:b.y);
+      if(Math.abs(tx-pb.x)<cw/2&&Math.abs(ty-pb.y)<ch/2){tapadas++;break;}
+    }
+  }
+  return tapadas===0||`${tapadas} títulos tapados`;});
 /* ---- robustez ---- */
 T('perder a mão a meio da pinça larga a carta',()=>{fanFirst();const c=outCards()[0];grabCard(c);tick([],15);return c.state==='out'&&S.hands.length===0;});
 T('sem mãos nada rebenta (60 fotogramas)',()=>{tick([],60);return true;});
