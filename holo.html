@@ -64,7 +64,7 @@ body.galaxy #legend,body.galaxy #cam{display:none}
   <b>Modelo 3D</b> rodar o pulso a pinçar gira · duas mãos desmontam<br>
   <b>Margem direita</b> arrastar para arquivar na prateleira<br>
   <b>Paz ✌ mantido</b> repõe tudo<br>
-  <b>G</b> galáxia JARVIS · <b>F</b> efeitos · <b>J</b> Jarvis · <b>L</b> legenda · <b>R</b> repor<br><span style="color:#7fa0b8">na galáxia: pinça a arrastar roda · duas mãos fazem zoom · pinça rápida abre a nota · paz repõe</span>
+  <b>G</b> galáxia JARVIS · <b>F</b> efeitos · <b>J</b> Jarvis · <b>L</b> legenda · <b>R</b> repor · <b>C</b> cascata<br><span style="color:#7fa0b8">na galáxia: pinça a arrastar roda · duas mãos fazem zoom · pinça rápida abre a nota · paz repõe</span>
   <div class="fx"><h4>EFEITOS</h4>
   palma parada = repulsor · palma aberta e punho = atrair<br>
   dedo a apontar = tinta · palmas = repor · duas palmas a descer = grelha</div>
@@ -91,6 +91,7 @@ const FLICK_V=1000;      // px/s: acima disto, sair do ecrã = evaporar
 const PEACE_HOLD=0.8;    // segundos com o sinal de paz para repor
 const DOCK_ZONE=120;     // px da margem direita onde a carta é arquivada
 const CARD_W=210, CARD_H=132, ORB_R=34;
+const LEQUE_MAX=12;      // acima disto o orbe abre em cascata em vez de leque
 const VA=16/9;           // proporção do vídeo (usada nas medidas dos gestos)
 const FX_HOLD=0.7;       // palma parada (repulsor)
 const FX_COOLDOWN=1.4;
@@ -102,7 +103,7 @@ const PHRASES={
   open:t=>`A abrir ${t}.`, dock:t=>`${t} arquivada na prateleira.`, undock:t=>`${t} de volta à mesa.`,
   evap:t=>`${t} evaporou.`, reset:()=>'Tudo no sítio.',
   gist:(t,g)=>`${t}. Em resumo: ${g}`, explode:()=>'A desmontar o modelo.', fuse:()=>'Modelo montado.',
-  blast:()=>'Repulsor.', pull:()=>'Vem cá.', tidy:()=>'Arrumado.', zoom:()=>'Vista ajustada.'
+  blast:()=>'Repulsor.', pull:()=>'Vem cá.', tidy:()=>'Arrumado.', cascata:()=>'Todas as notas à vista.', zoom:()=>'Vista ajustada.'
 };
 
 /* ============================================================
@@ -254,7 +255,10 @@ function layout(first){
   gl.setPixelRatio(DPR);gl.setSize(W,H,false);camera.left=0;camera.right=W;camera.top=H;camera.bottom=0;camera.updateProjectionMatrix();
   const n=S.orbs.length;
   const top=Math.max(150,H*.2),bot=H*.86;
-  S.orbs.forEach((o,i)=>{o.x=Math.max(80*U,W*.075);o.y=n<2?H*.5:top+(bot-top)*i/(n-1);});
+  // Ate sete orbes por coluna, para se lerem os nomes: com mais, ficavam uns em cima dos outros e a pinca
+  // abria a pasta errada. As colunas nunca passam de um terco do ecra.
+  const cols=Math.min(Math.ceil(n/7),Math.max(1,Math.floor(W*.33/(86*U)))),fil=Math.ceil(n/cols);
+  S.orbs.forEach((o,i)=>{const l=i%fil;o.x=Math.max(80*U,W*.075)+Math.floor(i/fil)*86*U;o.y=n<2?H*.5:top+(bot-top)*l/(fil-1);});
   if(!first&&(ow!==W||oh!==H)){for(const c of S.cards){c.x*=W/ow;c.y*=H/oh;if(c.target){c.target.x*=W/ow;c.target.y*=H/oh;}}
     for(const p of S.props){p.x*=W/ow;p.y*=H/oh;}}
   const np=S.props.length;
@@ -352,13 +356,16 @@ function hitTest(sx,sy){
   // prateleira (ecrã) → orbes → cartas (de cima para baixo) → modelos
   for(let i=0;i<S.docked.length;i++){const r=chipRect(i);if(sx>=r.x&&sx<=r.x+r.w&&sy>=r.y&&sy<=r.y+r.h)return {type:'chip',obj:S.docked[i]};}
   const w=toWorld(sx,sy);
-  for(const o of S.orbs)if(Math.hypot(w.x-o.x,w.y-o.y)<ORB_R*U*1.5)return {type:'orb',obj:o};
+  let orb=null,perto=ORB_R*U*1.5;   // o mais próximo, não o primeiro da lista
+  for(const o of S.orbs){const d=Math.hypot(w.x-o.x,w.y-o.y);if(d<perto){perto=d;orb=o;}}
+  if(orb)return {type:'orb',obj:orb};
   for(let i=S.cards.length-1;i>=0;i--){const c=S.cards[i];if(c.state!=='out'&&c.state!=='held')continue;
     const hw=CARD_W*U*c.scale*c.grow/2,hh=CARD_H*U*c.scale*c.grow/2;
     if(Math.abs(w.x-c.x)<hw&&Math.abs(w.y-c.y)<hh)return {type:'card',obj:c};}
   for(const p of S.props){if(Math.hypot(w.x-p.x,w.y-p.y)<p.baseR*p.pscale*1.05)return {type:'prop',obj:p};}
   return null;
 }
+const orbsDir=()=>Math.max(...S.orbs.map(o=>o.x));   // x da coluna de orbes mais à direita
 function chipRect(i){return {x:W-150,y:96+i*44,w:136,h:36};}
 
 function startPinch(h,t){
@@ -412,9 +419,12 @@ function undockCard(c){const i=S.docked.indexOf(c);if(i<0)return;S.docked.splice
 function orbOpen(o){return o.cards.some(c=>c.state==='out'||c.state==='held'||c.state==='fan');}
 function fanLayout(o,n){
   const cw=(CARD_W+14)*U,ch=(CARD_H+12)*U,pts=[];
-  for(let k=0;k<n;k++){const ring=n>6?k%2:0,m=n>6?Math.ceil(n/2):n,kk=n>6?Math.floor(k/2):k;
+  // Varios aneis: com seis por anel as cartas nao se tapam umas as outras.
+  // So com dois aneis, a partir de uma duzia de cartas o leque ficava um monte.
+  const aneis=n<=6?1:Math.min(4,Math.ceil(n/6)),m=Math.ceil(n/aneis);
+  for(let k=0;k<n;k++){const ring=k%aneis,kk=Math.floor(k/aneis);
     const ang=(m<2?0:(-55+110*kk/(m-1)))*Math.PI/180,r=(270+ring*120)*U;
-    pts.push({x:o.x+Math.cos(ang)*r+30*U,y:o.y+Math.sin(ang)*r*1.15});}
+    pts.push({x:orbsDir()+Math.cos(ang)*r+30*U,y:o.y+Math.sin(ang)*r*1.15});}
   // o leque tem de caber no ecrã: comprime se for preciso e depois desloca
   const fit=(ax,lo,hi,half)=>{if(!pts.length)return;let mn=Math.min(...pts.map(p=>p[ax]))-half,mx=Math.max(...pts.map(p=>p[ax]))+half;
     if(mx-mn>hi-lo&&mx-mn>2*half){const k=(hi-lo-2*half)/(mx-mn-2*half),c=(mn+mx)/2;pts.forEach(p=>p[ax]=c+(p[ax]-c)*k);mn=Math.min(...pts.map(p=>p[ax]))-half;mx=Math.max(...pts.map(p=>p[ax]))+half;}
@@ -427,6 +437,9 @@ function toggleOrb(o){
   o.pulse=1;
   if(orbOpen(o)){for(const c of o.cards)if(c.state==='out'){c.state='returning';c.target={x:o.x,y:o.y};c.vx=c.vy=0;}say('close',o.name);return;}
   const ready=o.cards.filter(c=>c.state!=='docked');
+  // Acima de uma duzia nao ha leque que se veja: abre em cascata, que mostra
+  // todas as cartas em escada com o titulo a vista.
+  if(ready.length>LEQUE_MAX){cascata(ready,{x:o.x,y:o.y});say('fan',o.name,ready.length);return;}
   const lay=fanLayout(o,ready.length);
   ready.forEach((c,k)=>{c.state='out';c.x=o.x;c.y=o.y;c.grow=0;c.alpha=1;c.vx=c.vy=0;c.scale=1;c.target=lay[k];});
   say('fan',o.name,ready.length);
@@ -516,6 +529,60 @@ function tidy(){
   say('tidy');
 }
 
+/* Cascata: poe TODAS as cartas no ecra, em escada, sobrepostas umas nas outras,
+   como janelas em cascata. Fica so a faixa de cima de cada uma a ver-se, com o
+   titulo, e a de cima inteira - da para ver quantas ha e agarrar qualquer uma.
+   As que estao arquivadas na prateleira (docked) ficam la: essas foram la postas
+   de proposito. */
+function cascata(lista,origem){
+  const todas=(lista||S.cards).filter(c=>c.state!=='docked');
+  if(!todas.length)return;
+  // Ordem estavel: por orbe e, dentro do orbe, pela ordem das notas.
+  const ord=todas.slice().sort((a,b)=>(a.orb.id-b.orb.id)||(a.id-b.id));
+  const n=ord.length;
+
+  S.viewT={s:1,a:0};   // as posicoes sao calculadas para a vista sem zoom nem rotacao
+  const x0=orbsDir()+62*U, x1=W-DOCK_ZONE-10*U;   // nao tapa os orbes nem a prateleira
+  const y0=10*U, y1=H-10*U;
+  const larg=x1-x0, alt=y1-y0;
+
+  // As colunas NAO se podem tapar umas as outras: uma carta tapada por inteiro
+  // nao se consegue agarrar. Procura a maior escala em que todas cabem.
+  let esc=1, pl=null;
+  for(let i=0;i<16;i++){
+    const cw=CARD_W*U*esc, ch=CARD_H*U*esc, py=Math.max(15*U,26*U*esc);
+    const porCol=Math.max(1,Math.floor((alt-ch)/py)+1);
+    const cols=Math.ceil(n/porCol);
+    const largCol=larg/cols;
+    if(largCol>=cw+6*U||esc<=.5){pl={esc,cw,ch,py,porCol,cols,largCol};break;}
+    esc=Math.max(.5,esc-.06);
+  }
+  const {cw,ch,py,porCol,cols,largCol}=pl; esc=pl.esc;
+  // O degrau horizontal e o que sobrar na coluna: da o ar de escada sem que a
+  // coluna seguinte venha por cima.
+  const px=Math.max(0,Math.min(22*U*esc,(largCol-cw)/Math.max(1,porCol-1)));
+
+  ord.forEach((c,i)=>{
+    const col=Math.floor(i/porCol), k=i%porCol;
+    const w={x:x0+col*largCol+k*px+cw/2, y:y0+k*py+ch/2};
+    if(c.state!=='held'){
+      if(origem){c.x=origem.x;c.y=origem.y;c.grow=0;}   // sai do orbe a crescer
+      c.state='out';c.target={x:w.x,y:w.y};
+    }
+    c.vx=c.vy=0;c.scale=esc;c.alpha=1;c.rot=0;c.pullT=0;
+    if(!origem&&c.grow<1)c.grow=1;
+  });
+
+  // Quem esta mais abaixo na escada tem de ficar desenhado por cima: as cartas
+  // sao desenhadas pela ordem de S.cards, por isso reordena-se o array.
+  const emOrdem=new Set(ord);
+  const resto=S.cards.filter(c=>!emOrdem.has(c));
+  S.cards.length=0;S.cards.push(...resto,...ord);
+
+  if(!lista)say('cascata');
+}
+
+
 /* ---------- partículas ---------- */
 function burst(x,y,n=16,col){for(let i=0;i<n;i++){const a=Math.random()*6.283,s=60+Math.random()*260;S.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.7+Math.random()*.4,max:1,col});}}
 function ring(x,y,strong){S.blasts.push({x,y,r:10,max:strong?420:260,life:1});}
@@ -594,7 +661,7 @@ function draw(t){
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(o.x,o.y,r*1.8,0,7);ctx.fill();
     ctx.fillStyle='rgba(8,18,36,.85)';ctx.strokeStyle=A;ctx.lineWidth=open?3:1.6;ctx.beginPath();ctx.arc(o.x,o.y,r,0,7);ctx.fill();ctx.stroke();
     ctx.fillStyle=A;ctx.font=`700 ${Math.round(15*U)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(o.cards.length),o.x,o.y);
-    ctx.font=`${Math.round(12*U)}px system-ui,sans-serif`;ctx.fillStyle='#cfefff';ctx.fillText(o.name,o.x,o.y+r+14*U);
+    ctx.font=`${Math.round(12*U)}px system-ui,sans-serif`;ctx.fillStyle='#cfefff';ctx.fillText(orbsDir()>S.orbs[0].x?clip(o.name,12):o.name,o.x,o.y+r+14*U);
   }
   for(const c of S.cards){
     if(c.state==='stored'||c.state==='docked')continue;
@@ -729,6 +796,7 @@ addEventListener('keydown',e=>{
   else if(k==='j'){S.jarvis=!S.jarvis;applyAccent();if(S.jarvis)say('on');else{S.spoken.push({key:'off',text:PHRASES.off()});banner(PHRASES.off());try{speechSynthesis.cancel();}catch(e){}}}
   else if(k==='l'){const l=$('legend');l.style.display=l.style.display==='none'?'block':'none';}
   else if(k==='r')resetAll();
+  else if(k==='c')cascata();
 });
 
 /* ============================================================
@@ -739,7 +807,7 @@ function loop(){
   if(manual)return;
   const now=performance.now();frame(currentInputs(now),now);draw(now);syncGL();requestAnimationFrame(loop);
 }
-window.HOLO={toggleGalaxy,S,frame,draw,syncGL,synth,metrics,toScreen,toWorld,fanTarget,orbOpen,gistOf,resetAll,applyAccent,
+window.HOLO={toggleGalaxy,S,frame,draw,syncGL,synth,metrics,toScreen,toWorld,fanTarget,orbOpen,gistOf,resetAll,applyAccent,cascata,tidy,
   consts:{PINCH_IN,PINCH_OUT,PINCH_EARN,AMP,CARD_W,CARD_H,DOCK_ZONE,FLICK_V,PEACE_HOLD,FX_HOLD},get W(){return W},get H(){return H},
   hardReset(){resetAll();S.cards.forEach(c=>{c.state='stored';c.scale=1;c.alpha=1;c.target=null;c.vx=c.vy=0;c.grow=1;c.pullT=0;});S.docked.length=0;S.ink.length=0;S.particles.length=0;S.blasts.length=0;
     S.view.s=1;S.view.a=0;S.viewT=null;S.two=null;S.hands.length=0;S.palmHist.length=0;S.spoken.length=0;S.fx=false;S.jarvis=false;document.body.classList.remove('fx');applyAccent();closeReader();
