@@ -22,7 +22,8 @@ function grabCard(c){const p=N(c.x,c.y);tick([hand(p,'open')],4);tick([hand(p,'p
 
 const results=[];
 async function T(name,fn){reset();let ok=false,info='';
-  try{const r=fn();ok=r===true||r===undefined?true:!!r;if(r&&r!==true)info=String(r);}catch(e){ok=false;info=e.message||String(e);}
+  try{const r=fn();ok=r===true||r===undefined;if(r&&r!==true)info=String(r);   // texto = motivo da falha
+    }catch(e){ok=false;info=e.message||String(e);}
   results.push({name,ok,info});}
 
 /* ---- carregamento ---- */
@@ -166,6 +167,13 @@ T('cascata: as colunas nao se tapam umas as outras',()=>{H.cascata();
     }
   }
   return tapadas===0||`${tapadas} títulos tapados`;});
+T('cascata com a vista ampliada tambem cabe no ecra',()=>{S.view.s=2;S.view.a=.6;H.cascata();tick([],90);
+  const maus=S.cards.filter(c=>c.state==='out').filter(c=>{const p=H.toScreen(c.x,c.y),fw=H.consts.CARD_W*c.scale*Math.min(H.W,H.H)/1600;
+    return p.x-fw<-4||p.x+fw>H.W+4||p.y<0||p.y>H.H;});
+  return Math.abs(S.view.s-1)<.02&&maus.length===0||`zoom ${S.view.s.toFixed(2)}, ${maus.length} fora`;});
+T('com muitas pastas, cada orbe abre a sua pasta',()=>{let maus=0;
+  for(let i=0;i<S.orbs.length;i++){reset();tapAt(orbN(i));const ab=S.orbs.filter(H.orbOpen);if(ab.length!==1||ab[0]!==S.orbs[i])maus++;}
+  return maus===0||`${maus} de ${S.orbs.length} abrem a pasta errada`;});
 /* ---- robustez ---- */
 T('perder a mão a meio da pinça larga a carta',()=>{fanFirst();const c=outCards()[0];grabCard(c);tick([],15);return c.state==='out'&&S.hands.length===0;});
 T('sem mãos nada rebenta (60 fotogramas)',()=>{tick([],60);return true;});

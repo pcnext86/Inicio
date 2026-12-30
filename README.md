@@ -35,7 +35,7 @@ Sem câmara: `?sim=1` mostra mãos sintéticas num ciclo de demonstração; o ra
 
 **F** liga os efeitos (ouvem sempre, por isso são mais nervosos numa secretária): palma parada = repulsor ·
 palma aberta e punho = atrair · apontar = tinta · palmas = repor · duas palmas a descer = grelha.
-Outras teclas: **J** Jarvis · **L** legenda · **R** repor · **Esc** fecha o leitor.
+Outras teclas: **J** Jarvis · **L** legenda · **R** repor · **C** cascata (todas as cartas em escada) · **Esc** fecha o leitor.
 
 ## As tuas notas
 
@@ -45,7 +45,8 @@ Edita `holo.json`:
 {"folder": "/caminho/para/as/tuas/notas"}
 ```
 
-Subpastas viram orbes (até 10, 12 notas cada); os ficheiros `.md` viram cartas. Sem `holo.json` preenchido,
+Subpastas viram orbes e os ficheiros `.md` viram cartas, sem limite. Se o ecrã ficar lento, põe um teto com as variáveis de
+ambiente `HOLO_MAX_NOTAS` (notas por pasta) e `HOLO_MAX_ORBES` (pastas). Sem `holo.json` preenchido,
 usa a pasta `notes/` de exemplo.
 
 ## Galáxia JARVIS (tecla G)
@@ -145,7 +146,7 @@ python3 -m pytest tests -q
 Galáxia no browser (25 testes, precisa de `pip install playwright && playwright install chromium`): `python3 tests/test_galaxy.py`.
 
 Interface dos gestos: `http://localhost:4890/?probe=1` corre uma bateria com mãos sintéticas e mostra `passou/total` no título do
-separador e numa lista no ecrã (45 testes: poses, pinça, tap, momento, evaporar, arquivar, zoom, rodar,
+separador e numa lista no ecrã (57 testes: cascata, poses, pinça, tap, momento, evaporar, arquivar, zoom, rodar,
 esticar/esmagar, repor, efeitos, modelos 3D, Jarvis, robustez).
 
 ## Limites honestos

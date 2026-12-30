@@ -33,10 +33,17 @@ ROOT = pathlib.Path(__file__).resolve().parent
 PORT = int(os.environ.get("HOLO_PORT", "4890"))
 MAX_NOTE_CHARS = 40000
 # 0 = sem limite: carrega todas as pastas e todas as notas.
-# Se uma pasta com milhares de notas tornar o ecra lento, poe um numero aqui
-# ou nas variaveis de ambiente HOLO_MAX_ORBES / HOLO_MAX_NOTAS.
-MAX_ORBS = int(os.environ.get("HOLO_MAX_ORBES", "0"))
-MAX_NOTES_PER_ORB = int(os.environ.get("HOLO_MAX_NOTAS", "0"))
+# Se uma pasta com milhares de notas tornar o ecra lento, poe um numero nas
+# variaveis de ambiente HOLO_MAX_ORBES / HOLO_MAX_NOTAS.
+def limite(nome):
+    try:
+        return max(0, int(os.environ.get(nome, "0")))
+    except ValueError:      # valor mal escrito: ignora em vez de impedir o arranque
+        return 0
+
+
+MAX_ORBS = limite("HOLO_MAX_ORBES")
+MAX_NOTES_PER_ORB = limite("HOLO_MAX_NOTAS")
 MAX_GRAPH_NOTES = 800
 EXCERPT_CHARS = 700
 CONTEXT_NOTES = 6

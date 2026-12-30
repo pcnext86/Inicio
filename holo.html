@@ -103,7 +103,7 @@ const PHRASES={
   open:t=>`A abrir ${t}.`, dock:t=>`${t} arquivada na prateleira.`, undock:t=>`${t} de volta à mesa.`,
   evap:t=>`${t} evaporou.`, reset:()=>'Tudo no sítio.',
   gist:(t,g)=>`${t}. Em resumo: ${g}`, explode:()=>'A desmontar o modelo.', fuse:()=>'Modelo montado.',
-  blast:()=>'Repulsor.', pull:()=>'Vem cá.', tidy:()=>'Arrumado.', zoom:()=>'Vista ajustada.'
+  blast:()=>'Repulsor.', pull:()=>'Vem cá.', tidy:()=>'Arrumado.', cascata:()=>'Todas as notas à vista.', zoom:()=>'Vista ajustada.'
 };
 
 /* ============================================================
@@ -255,7 +255,10 @@ function layout(first){
   gl.setPixelRatio(DPR);gl.setSize(W,H,false);camera.left=0;camera.right=W;camera.top=H;camera.bottom=0;camera.updateProjectionMatrix();
   const n=S.orbs.length;
   const top=Math.max(150,H*.2),bot=H*.86;
-  S.orbs.forEach((o,i)=>{o.x=Math.max(80*U,W*.075);o.y=n<2?H*.5:top+(bot-top)*i/(n-1);});
+  // Ate sete orbes por coluna, para se lerem os nomes: com mais, ficavam uns em cima dos outros e a pinca
+  // abria a pasta errada. As colunas nunca passam de um terco do ecra.
+  const cols=Math.min(Math.ceil(n/7),Math.max(1,Math.floor(W*.33/(86*U)))),fil=Math.ceil(n/cols);
+  S.orbs.forEach((o,i)=>{const l=i%fil;o.x=Math.max(80*U,W*.075)+Math.floor(i/fil)*86*U;o.y=n<2?H*.5:top+(bot-top)*l/(fil-1);});
   if(!first&&(ow!==W||oh!==H)){for(const c of S.cards){c.x*=W/ow;c.y*=H/oh;if(c.target){c.target.x*=W/ow;c.target.y*=H/oh;}}
     for(const p of S.props){p.x*=W/ow;p.y*=H/oh;}}
   const np=S.props.length;
@@ -353,13 +356,16 @@ function hitTest(sx,sy){
   // prateleira (ecrã) → orbes → cartas (de cima para baixo) → modelos
   for(let i=0;i<S.docked.length;i++){const r=chipRect(i);if(sx>=r.x&&sx<=r.x+r.w&&sy>=r.y&&sy<=r.y+r.h)return {type:'chip',obj:S.docked[i]};}
   const w=toWorld(sx,sy);
-  for(const o of S.orbs)if(Math.hypot(w.x-o.x,w.y-o.y)<ORB_R*U*1.5)return {type:'orb',obj:o};
+  let orb=null,perto=ORB_R*U*1.5;   // o mais próximo, não o primeiro da lista
+  for(const o of S.orbs){const d=Math.hypot(w.x-o.x,w.y-o.y);if(d<perto){perto=d;orb=o;}}
+  if(orb)return {type:'orb',obj:orb};
   for(let i=S.cards.length-1;i>=0;i--){const c=S.cards[i];if(c.state!=='out'&&c.state!=='held')continue;
     const hw=CARD_W*U*c.scale*c.grow/2,hh=CARD_H*U*c.scale*c.grow/2;
     if(Math.abs(w.x-c.x)<hw&&Math.abs(w.y-c.y)<hh)return {type:'card',obj:c};}
   for(const p of S.props){if(Math.hypot(w.x-p.x,w.y-p.y)<p.baseR*p.pscale*1.05)return {type:'prop',obj:p};}
   return null;
 }
+const orbsDir=()=>Math.max(...S.orbs.map(o=>o.x));   // x da coluna de orbes mais à direita
 function chipRect(i){return {x:W-150,y:96+i*44,w:136,h:36};}
 
 function startPinch(h,t){
@@ -418,7 +424,7 @@ function fanLayout(o,n){
   const aneis=n<=6?1:Math.min(4,Math.ceil(n/6)),m=Math.ceil(n/aneis);
   for(let k=0;k<n;k++){const ring=k%aneis,kk=Math.floor(k/aneis);
     const ang=(m<2?0:(-55+110*kk/(m-1)))*Math.PI/180,r=(270+ring*120)*U;
-    pts.push({x:o.x+Math.cos(ang)*r+30*U,y:o.y+Math.sin(ang)*r*1.15});}
+    pts.push({x:orbsDir()+Math.cos(ang)*r+30*U,y:o.y+Math.sin(ang)*r*1.15});}
   // o leque tem de caber no ecrã: comprime se for preciso e depois desloca
   const fit=(ax,lo,hi,half)=>{if(!pts.length)return;let mn=Math.min(...pts.map(p=>p[ax]))-half,mx=Math.max(...pts.map(p=>p[ax]))+half;
     if(mx-mn>hi-lo&&mx-mn>2*half){const k=(hi-lo-2*half)/(mx-mn-2*half),c=(mn+mx)/2;pts.forEach(p=>p[ax]=c+(p[ax]-c)*k);mn=Math.min(...pts.map(p=>p[ax]))-half;mx=Math.max(...pts.map(p=>p[ax]))+half;}
@@ -535,7 +541,8 @@ function cascata(lista,origem){
   const ord=todas.slice().sort((a,b)=>(a.orb.id-b.orb.id)||(a.id-b.id));
   const n=ord.length;
 
-  const x0=Math.max(16*U,W*.075+70*U), x1=W-DOCK_ZONE-10*U;   // nao tapa os orbes nem a prateleira
+  S.viewT={s:1,a:0};   // as posicoes sao calculadas para a vista sem zoom nem rotacao
+  const x0=orbsDir()+62*U, x1=W-DOCK_ZONE-10*U;   // nao tapa os orbes nem a prateleira
   const y0=10*U, y1=H-10*U;
   const larg=x1-x0, alt=y1-y0;
 
@@ -557,7 +564,7 @@ function cascata(lista,origem){
 
   ord.forEach((c,i)=>{
     const col=Math.floor(i/porCol), k=i%porCol;
-    const w=toWorld(x0+col*largCol+k*px+cw/2, y0+k*py+ch/2);
+    const w={x:x0+col*largCol+k*px+cw/2, y:y0+k*py+ch/2};
     if(c.state!=='held'){
       if(origem){c.x=origem.x;c.y=origem.y;c.grow=0;}   // sai do orbe a crescer
       c.state='out';c.target={x:w.x,y:w.y};
@@ -654,7 +661,7 @@ function draw(t){
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(o.x,o.y,r*1.8,0,7);ctx.fill();
     ctx.fillStyle='rgba(8,18,36,.85)';ctx.strokeStyle=A;ctx.lineWidth=open?3:1.6;ctx.beginPath();ctx.arc(o.x,o.y,r,0,7);ctx.fill();ctx.stroke();
     ctx.fillStyle=A;ctx.font=`700 ${Math.round(15*U)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(o.cards.length),o.x,o.y);
-    ctx.font=`${Math.round(12*U)}px system-ui,sans-serif`;ctx.fillStyle='#cfefff';ctx.fillText(o.name,o.x,o.y+r+14*U);
+    ctx.font=`${Math.round(12*U)}px system-ui,sans-serif`;ctx.fillStyle='#cfefff';ctx.fillText(orbsDir()>S.orbs[0].x?clip(o.name,12):o.name,o.x,o.y+r+14*U);
   }
   for(const c of S.cards){
     if(c.state==='stored'||c.state==='docked')continue;
