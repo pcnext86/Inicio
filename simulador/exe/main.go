@@ -1,6 +1,7 @@
 // Simulador da Casa para Windows: mostra a página numa janela própria.
 // Só lê: o único pedido que faz à casa é um GET à Casa 3D, quando se carrega em «Copiar o estado real da casa».
-// Não traz dados da casa nem chaves: lê-os de ficheiros do próprio computador.
+// Nunca traz chaves. A casa vem de um ficheiro do próprio computador ou, numa construção privada, já dentro da página.
+// Com -rede não abre janela: mostra a página a qualquer browser da rede de casa (porta 47317), sem acesso ao estado real.
 //
 //	simulador-casa.json   a casa (na pasta do utilizador ou ao lado do .exe); sem ele abre a casa de exemplo
 //	casa3d-token.json     {"token":"…"} a mesma chave só de leitura que a Planta já usa
@@ -25,6 +26,7 @@ import (
 var pagina []byte
 
 const morada = "127.0.0.1:47316" // sempre a mesma, para o browser se lembrar das mudanças
+const portaRede = ":47317"
 const casa3d = "http://192.168.1.104:6082/api/casa3d?lista=1"
 
 func ficheiro(nome string) ([]byte, string) {
@@ -112,6 +114,34 @@ func rotas(url string) http.Handler {
 	})
 }
 
+// daCasa diz se o endereço é deste computador ou da rede de casa.
+func daCasa(ip net.IP) bool { return ip != nil && (ip.IsLoopback() || ip.IsPrivate()) }
+
+// naRede mostra só a página. Não tem o /real: quem estiver na rede não fica a ver o estado da casa.
+func naRede() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		de, _, _ := net.SplitHostPort(r.RemoteAddr)
+		nome, _, e := net.SplitHostPort(r.Host)
+		if e != nil {
+			nome = r.Host
+		}
+		// um nome da internet a apontar para cá (DNS trocado) não entra
+		certo := daCasa(net.ParseIP(nome)) || nome != "" && !strings.ContainsAny(nome, ".:") || strings.HasSuffix(nome, ".local")
+		if !certo || !daCasa(net.ParseIP(de)) {
+			http.Error(w, "não", http.StatusForbidden)
+			return
+		}
+		if r.URL.Path != "/" || r.Method != http.MethodGet {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Write(comCasa())
+	})
+}
+
 // abre a janela e só volta quando ela se fecha; false se não houver Edge nem Chrome.
 func janela(u string) bool {
 	perfil := filepath.Join(os.Getenv("LOCALAPPDATA"), "SimuladorDaCasa")
@@ -132,6 +162,12 @@ func janela(u string) bool {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "-rede" {
+		s := &http.Server{Addr: portaRede, Handler: naRede(), ReadHeaderTimeout: 10 * time.Second}
+		if s.ListenAndServe() != nil {
+			os.Exit(1)
+		}
+	}
 	u := "http://" + morada + "/"
 	l, e := net.Listen("tcp", morada)
 	if e == nil {

@@ -63,3 +63,29 @@ func TestCasa(t *testing.T) {
 		t.Fatal("casa não entrou")
 	}
 }
+
+func TestNaRede(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	h := naRede()
+	for _, c := range []struct {
+		metodo, caminho, host, de string
+		quer                      int
+	}{
+		{"GET", "/", "192.168.1.104:47317", "192.168.1.50:999", 200},
+		{"GET", "/", "torregamer:47317", "192.168.1.50:999", 200},
+		{"GET", "/", "mau.example:47317", "192.168.1.50:999", 403},
+		{"GET", "/", "192.168.1.104:47317", "8.8.8.8:999", 403},
+		{"GET", "/real", "192.168.1.104:47317", "192.168.1.50:999", 404},
+		{"POST", "/", "192.168.1.104:47317", "192.168.1.50:999", 404},
+	} {
+		r := httptest.NewRequest(c.metodo, c.caminho, nil)
+		r.Host, r.RemoteAddr = c.host, c.de
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != c.quer {
+			t.Fatal(c, w.Code)
+		}
+	}
+}

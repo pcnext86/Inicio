@@ -14,12 +14,16 @@ Traz uma casa inventada (`src/exemplo.js`). A planta verdadeira é privada e fic
 npm install
 node --test testes/*.mjs
 node constroi.mjs - exe/simulador.html          # página única, sem dados da casa
-cd exe && go test . && GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "-s -w -H windowsgui" -o Simulador-da-Casa-1.2-Windows.exe .
+cd exe && go test . && GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "-s -w -H windowsgui" -o Simulador-da-Casa-1.3-Windows.exe .
 ```
 Android (depois do `exe/simulador.html` feito): `node android/construir.mjs <build-tools> <android.jar> <bin do JDK> <pasta da chave>`.
 A app abre o `simulador-casa.json` uma vez e fica com ele; a chave da Casa 3D escreve-se na app e fica só no telemóvel.
 
 `node constroi.mjs casa.json saida.html` faz uma página com a casa lá dentro (para o telemóvel): é privada, não a publicar.
+
+Para a app abrir logo com a casa, `node junta.mjs casa.json exe/simulador.html` antes de construir o `.exe` e o APK (recusa ficheiros com chaves). Essas apps trazem a planta: são privadas.
+
+`Simulador-da-Casa.exe -rede` mostra a página aos browsers da rede de casa, na porta 47317, sem o estado real.
 
 ## O que é conta e o que é aproximação
 - Luz: lux por lúmen em cada ponto, com sombras; a luz refletida é a média da divisão. A «Fotografia realista» segue os raios um a um.
