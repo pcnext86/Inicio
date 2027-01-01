@@ -59,7 +59,7 @@ export class Mundo {
   limpa() { this.raiz.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && !o.material.userData.partilhado && o.material.isMeshBasicMaterial) o.material.dispose(); }); this.raiz.clear(); this.itens.clear(); this.salas.clear(); }
 
   construir(M) {
-    this.limpa(); this.M = M; this.obs = []; this.iSala = new Map(M.divisoes.map((d, i) => [d.id, i])); const passo = M.divisoes.length > 8 ? 0.18 : M.divisoes.length > 1 ? 0.15 : 0.1;
+    this.limpa(); this.M = M; this.obs = []; this.iSala = new Map(M.divisoes.map((d, i) => [d.id, i])); const passo = this.passo = M.divisoes.length > 8 ? 0.18 : M.divisoes.length > 1 ? 0.15 : 0.1;
     for (const d of M.divisoes) this.sala(d, passo);
     for (const a of M.aberturas) this.abertura(a);
     for (const m of M.moveis) this.poe(m, 'movel'); for (const a of M.aparelhos) this.poe(a, 'aparelho');
@@ -67,6 +67,15 @@ export class Mundo {
     const gs = this.obs.filter((o) => o.casa).map((o) => new THREE.BoxGeometry(o.hx * 2 + 0.03, o.hy * 2 + (o.hy < 0.06 ? 0.16 : 0.03), o.hz * 2 + 0.03).translate(o.cx, o.cy, o.cz));
     if (gs.length) { const s = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.FrontSide })); s.castShadow = true; s.userData.sombra = true; this.raiz.add(s); }
     this.fornos = new Map(); this.fila = []; this.trabalho = null; this.mostrar(this.vista || {}); this.cozer();
+  }
+  /** Refaz só uma divisão (acabamentos, móveis, aparelhos). A luz fica provisória até o piso voltar a ser calculado. */
+  refaz(id) {
+    const M = this.M, d = M.divisoes.find((x) => x.id === id), g0 = this.salas.get(id), md = [0, 0, 0]; let n = 0; const junta = (o) => { const a = o.geometry?.attributes.irr; if (!a) return; for (let i = 0; i < a.count; i += 7) { md[0] += a.getX(i); md[1] += a.getY(i); md[2] += a.getZ(i); n++; } }, fora = (g) => { g.traverse((o) => { junta(o); o.geometry?.dispose(); }); g.removeFromParent(); };
+    if (g0) { fora(g0); this.salas.delete(id); } for (const [k, g] of [...this.itens]) if (g.userData.tipo !== 'abertura' && g.userData.divs[0] === id) { fora(g); this.itens.delete(k); this.obs = this.obs.filter((o) => o.dono !== k); }
+    const abs = M.aberturas.filter((a) => sim.lados(M, a).includes(d)); for (const a of abs) { const g = this.itens.get(a.id); if (g) fora(g); this.itens.delete(a.id); this.obs = this.obs.filter((o) => o.dono !== a.id); }
+    this.obs = this.obs.filter((o) => o.sala !== id); this.sala(d, this.passo); for (const a of abs) this.abertura(a); for (const m of M.moveis) if (m.div === id) this.poe(m, 'movel'); for (const a of M.aparelhos) if (a.div === id) this.poe(a, 'aparelho');
+    this.media = n ? [id, md.map((v) => v / n)] : null;
+    this.mostrar(this.vista); this.cozer([d.piso]);
   }
   grupo(id) { if (!this.salas.has(id)) { const g = new THREE.Group(); g.userData.div = id; this.raiz.add(g); this.salas.set(id, g); } return this.salas.get(id); }
   malha(g, geo, m, sala, extra = {}) { const me = new THREE.Mesh(geo, m); me.receiveShadow = true; Object.assign(me.userData, { coze: true, sala, ...extra }); g.add(me); return me; }
@@ -77,7 +86,7 @@ export class Mundo {
     const q = d.furo, fx = d.x - r.x0 + e, fy = d.y - r.y0 + e; // furo = [x, y, largura, comprimento] sem chão, para a escada que desce
     const S = grelha(w + 2 * e, passo, q ? [q[0] + fx, q[0] + q[2] + fx] : []), T = grelha(h + 2 * e, passo, q ? [q[1] + fy, q[1] + q[3] + fy] : []);
     this.malha(g, face([r.x0 - e, d.sobe || 0, r.y0 - e], [1, 0, 0], [0, 0, 1], [0, 1, 0], S, T, q && ((s, t) => s > q[0] + fx && s < q[0] + q[2] + fx && t > q[1] + fy && t < q[1] + q[3] + fy)), cor(chao), d.id, { parte: 'chao', div: d.id });
-    if (!d.ext || d.coberto) { const t = this.malha(g, face([r.x0, H, r.y0], [1, 0, 0], [0, 0, 1], [0, -1, 0], grelha(w, passo * 1.4, []), grelha(h, passo * 1.4, [])), cor(tet), d.id, { parte: 'teto', div: d.id }); t.userData.teto = true; this.obs.push(Object.assign(caixa(r.cx, H + 0.06, r.cy, w / 2 + 0.1, 0.05, h / 2 + 0.1), { casa: 1 })); }
+    if (!d.ext || d.coberto) { const t = this.malha(g, face([r.x0, H, r.y0], [1, 0, 0], [0, 0, 1], [0, -1, 0], grelha(w, passo * 1.4, []), grelha(h, passo * 1.4, [])), cor(tet), d.id, { parte: 'teto', div: d.id }); t.userData.teto = true; this.obs.push(Object.assign(caixa(r.cx, H + 0.06, r.cy, w / 2 + 0.1, 0.05, h / 2 + 0.1), { casa: 1, sala: d.id })); }
     const topo = mat('liso', '#3a3d42', { rug: 0.9 }), rod = mat('liso', mx.rodape || '#e9e6df', { rug: 0.5 });
     paredes(M, d).forEach((p, ip) => {
       const F = furos(M, d, p), viz = (s) => { const x = p.x + p.ux * s - p.nx * 0.3, y = p.y + p.uy * s - p.ny * 0.3; return M.divisoes.some((o) => o !== d && !o.ext && o.piso === d.piso && sim.dentro(o, x, y)); };
@@ -91,7 +100,7 @@ export class Mundo {
       const por = d.furo ? [{ a0: 0, a1: p.L }] : F.filter((f) => f.z0 < 0.05).sort((a, b) => a.a0 - b.a0); let s0 = 0; const tr = []; for (const f of por) { if (f.a0 - s0 > 0.03) tr.push([s0, f.a0]); s0 = f.a1; } if (p.L - s0 > 0.03) tr.push([s0, p.L]);
       for (const [a, b] of tr) { const L = b - a, c = (a + b) / 2, q = new THREE.BoxGeometry(L, 0.075, 0.012, Math.max(1, Math.round(L / 0.5)), 1, 1).rotateY(Math.atan2(-p.uy, p.ux)).translate(p.x + p.ux * c + p.nx * 0.006, 0.0375 + (d.sobe || 0), p.y + p.uy * c + p.ny * 0.006); this.malha(g, q, rod, d.id, { parte: 'rodape', div: d.id, teto: false, parede: true, fino: true }); }
       const tp = new THREE.PlaneGeometry(p.L + 0.1, 0.1).rotateX(-Math.PI / 2).rotateY(Math.atan2(-p.uy, p.ux)).translate(p.x + p.ux * p.L / 2 - p.nx * 0.05, H + 0.001, p.y + p.uy * p.L / 2 - p.ny * 0.05); this.malha(g, tp, topo, d.id, { topo: true, div: d.id });
-      const ob = (a, b, z0, z1) => { if (b - a < 0.01 || z1 - z0 < 0.01) return; const c = (a + b) / 2; this.obs.push(Object.assign(caixa(p.x + p.ux * c - p.nx * 0.025, (z0 + z1) / 2, p.y + p.uy * c - p.ny * 0.025, p.ux ? (b - a) / 2 : 0.02, (z1 - z0) / 2, p.ux ? 0.02 : (b - a) / 2), { casa: 1 })); };
+      const ob = (a, b, z0, z1) => { if (b - a < 0.01 || z1 - z0 < 0.01) return; const c = (a + b) / 2; this.obs.push(Object.assign(caixa(p.x + p.ux * c - p.nx * 0.025, (z0 + z1) / 2, p.y + p.uy * c - p.ny * 0.025, p.ux ? (b - a) / 2 : 0.02, (z1 - z0) / 2, p.ux ? 0.02 : (b - a) / 2), { casa: 1, sala: d.id })); };
       let a0 = 0; for (const f of [...F].sort((a, b) => a.a0 - b.a0)) { ob(a0, f.a0, 0, H); ob(f.a0, f.a1, 0, f.z0); ob(f.a0, f.a1, f.z1, H); a0 = Math.max(a0, f.a1); } ob(a0, p.L, 0, H);
     });
   }
@@ -151,7 +160,14 @@ export class Mundo {
   }
   /** Cada piso tem a sua luz: mexer num não obriga a refazer os outros. O piso à vista vai primeiro. */
   cozer(pisos) {
+    if (this.fornos?.size) this.provisorio();
     const t = this.M.pisos.map((p) => p.id), q = pisos || t; this.trabalho = null; this.fila = [...new Set([...this.fila, ...(this.atual ? [this.atual] : []), ...q])].filter((p) => t.includes(p)); this.atual = null; this.raiz.updateMatrixWorld(true);
+  }
+  /** O que acabou de ser feito ainda não tem luz calculada: fica com a média da sua divisão, para não aparecer a preto. */
+  provisorio() {
+    const falta = [], md = new Map(this.media ? [this.media] : []), soma = new Map(); this.media = null; this.raiz.traverse((o) => { if (o.isMesh && o.userData.coze && !o.geometry.attributes.irr) falta.push(o); }); if (!falta.length) return; const q = new Set(falta.map((o) => o.userData.sala));
+    this.raiz.traverse((o) => { const a = o.geometry?.attributes.irr, k = o.userData.sala; if (!a || !q.has(k) || md.has(k)) return; const s = soma.get(k) || [0, 0, 0, 0]; for (let i = 0; i < a.count; i += 7) { s[0] += a.getX(i); s[1] += a.getY(i); s[2] += a.getZ(i); s[3]++; } soma.set(k, s); }); for (const [k, s] of soma) md.set(k, s.slice(0, 3).map((v) => v / s[3]));
+    for (const o of falta) { const n = o.geometry.attributes.position.count, a = new Float32Array(n * 3), c = md.get(o.userData.sala) || [0.5, 0.5, 0.5]; for (let i = 0; i < n; i++) a.set(c, i * 3); o.geometry.setAttribute('irr', new THREE.BufferAttribute(a, 3)); }
   }
   pisoVisto() { return this.vista.div ? this.M.divisoes.find((d) => d.id === this.vista.div)?.piso : this.vista.piso; }
   get pronto() { const v = this.pisoVisto(), falta = (p) => this.fila.includes(p) || this.atual === p; return !!this.fornos?.size && (v ? !falta(v) : !this.fila.length && !this.atual); }
@@ -201,7 +217,7 @@ export class Mundo {
     M.aparelhos.forEach((a, i) => {
       if (sim.LUZES.has(a.tipo)) { const on = sim.acesa(M, a), b = on ? (a.brilho ?? 100) / 100 : 0, lm = (a.lm || 800) * b * (a.modo === 'cor' || a.efeito ? 0.55 : 1), k = a.tipo === 'fita' && a.rgbic ? 4 : 1, cs = [];
         for (let g = 0; g < k; g++) { const c = on ? olho(a, sim.corDe(a, t, i * 0.37 + g * 0.22)) : [0, 0, 0], y = Math.max(0.05, 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]), n = a.modo === 'cor' || a.efeito ? 1 : 1 / y; cs.push(c.map((x) => x * b)); pesos.set(a.tipo === 'fita' ? a.id + '#' + g : a.id, c.map((x) => x * n * lm / k)); } cores.set(a.id, cs); }
-      else if ((a.tipo === 'tv' || a.tipo === 'monitor') && a.on !== false) { const lm = (a.tipo === 'tv' ? 260 : 90) * (a.larg ? (a.larg / (a.tipo === 'tv' ? 1.24 : 0.6)) ** 2 : 1); pesos.set(a.id, a.tipo === 'tv' ? [lm * 0.95, lm, lm * 1.25].map((x, k) => x * (0.8 + 0.2 * Math.sin(t * 0.7 + k))) : [lm * 0.7, lm * 0.9, lm * 1.35]); }
+      else if ((a.tipo === 'tv' || a.tipo === 'monitor') && a.on !== false && sim.comDisjuntor(M, a)) { const lm = (a.tipo === 'tv' ? 260 : 90) * (a.larg ? (a.larg / (a.tipo === 'tv' ? 1.24 : 0.6)) ** 2 : 1); pesos.set(a.id, a.tipo === 'tv' ? [lm * 0.95, lm, lm * 1.25].map((x, k) => x * (0.8 + 0.2 * Math.sin(t * 0.7 + k))) : [lm * 0.7, lm * 0.9, lm * 1.35]); }
     });
     const so = sim.sol(S.dia, S.min / 60, M.lat), nu = M.rua.nuvens ?? 0.3, alt = Math.max(0, Math.sin(so.alt)), crep = Math.max(0, Math.min(1, (so.alt + 0.1) / 0.2)), ceu = (20000 * alt + 500 * crep) * (1 - 0.3 * nu) + 0.4;
     const cc = so.alt > 0.15 ? [0.93, 0.99, 1.08] : [0.9, 0.95, 1.2];
@@ -223,8 +239,8 @@ export class Mundo {
       if (b === 'luz') { const q = cs[0], f = a.feitio === 'mesa' || a.feitio === 'pe' ? 1.6 : /^(plafon|tubo|caixa|prato)/.test(a.feitio) ? 2.4 : 5; q[0] + q[1] + q[2] > 0 ? o.material.color.setRGB(...q.map((x) => 0.12 + x * f)) : o.material.color.setRGB(...[0.55, 0.54, 0.5].map((x) => x * Math.min(1, this.lux * k * 0.35))); }
       else if (b.startsWith('fita')) { const c = a.rgbic ? cs[Math.floor(+b.slice(4) / 2)] : cs[0]; o.material.color.setRGB(...c.map((x) => 0.03 + x * 4)); }
       else if (b.startsWith('canal')) { const on = (a.canais || [])[+b.slice(5)]?.on; o.material.color.set(on ? '#ffb13d' : '#2f6bff').multiplyScalar(on ? 2.2 : 1.1); }
-      else if (b === 'ecra') o.material.color.setScalar(a.on === false ? 0.015 : 1.15);
-      else { const on = a.tipo === 'aquecedor' ? sim.aquece(a, S) : a.tipo === 'desumidificador' ? sim.seca(a, S) : a.on !== false; o.material.color.set(o.userData.cor || '#3aa0ff').multiplyScalar(on ? 1.8 : 0.04); } }); });
+      else if (b === 'ecra') o.material.color.setScalar(a.on === false || !sim.comDisjuntor(M, a) ? 0.015 : 1.15);
+      else { const on = a.tipo === 'aquecedor' ? sim.aquece(a, S) : a.tipo === 'desumidificador' ? sim.seca(a, S) : a.on !== false && sim.comDisjuntor(M, a); o.material.color.set(o.userData.cor || '#3aa0ff').multiplyScalar(on ? 1.8 : 0.04); } }); });
   }
   /** Reflexos verdadeiros: fotografa a divisão à volta e usa-a nos materiais brilhantes. */
   reflexos(x, y, z) { this.cubo.position.set(x, z, y); const v = this.cena.visible, e = this.cena.environment, tm = this.renderer.toneMapping; this.renderer.toneMapping = THREE.NoToneMapping; this.cubo.update(this.renderer, this.cena); this.renderer.toneMapping = tm; const n = this.pm.fromCubemap(this.rt.texture, this.pmrt); this.pmrt = n; this.cena.environment = n.texture; this.cena.visible = v; return e; }

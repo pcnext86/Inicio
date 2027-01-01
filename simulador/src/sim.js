@@ -75,7 +75,14 @@ export const irradiancia = (alt, nuvens = 0.3) => alt <= 0 ? { direta: 0, difusa
 
 // ---------- aparelhos ----------
 export const LUZES = new Set(['lampada', 'fita']);
-export const alimentado = (M, a) => !M.aparelhos.some((i) => i.tipo === 'interruptor' && (i.canais || []).some((c) => !c.on && (c.liga || []).includes(a.id)));
+/** O disjuntor está em cima? Quem não tem disjuntor marcado conta como ligado. */
+export function comDisjuntor(M, a) {
+  const q = M.aparelhos.find((x) => x.tipo === 'quadro'); if (!q) return true; if (q.on === false) return a === q; if (!q.disjuntores?.some((d) => d.on === false)) return true;
+  let k = a.disj; if (!k && a.tipo !== 'lampada' && a.tipo !== 'tomada') { let dm = 1e9; for (const t of M.aparelhos) if (t.tipo === 'tomada' && t.div === a.div && t.disj) { const v = Math.hypot(t.x - a.x, t.y - a.y); if (v < dm) { dm = v; k = t.disj; } } }
+  return !k || q.disjuntores.find((d) => d.id === k)?.on !== false;
+}
+/** Há corrente na luz? Com comutador de escada (comuta), cada toque num dos interruptores troca o estado. */
+export const alimentado = (M, a) => { if (!comDisjuntor(M, a)) return false; const l = M.aparelhos.filter((i) => i.tipo === 'interruptor').flatMap((i) => (i.canais || []).filter((c) => (c.liga || []).includes(a.id))); return l.some((c) => c.comuta) ? l.filter((c) => !c.on).length % 2 === 0 : l.every((c) => c.on); };
 export const acesa = (M, a) => LUZES.has(a.tipo) && !!a.on && alimentado(M, a);
 /** Cor linear que a luz dá agora; t = segundos (para os efeitos). */
 export function corDe(a, t = 0, i = 0) {
@@ -89,6 +96,7 @@ export function corDe(a, t = 0, i = 0) {
 }
 /** Potência que o aparelho gasta agora. */
 export function potencia(M, a, S) {
+  if (a.tipo === 'quadro' || !comDisjuntor(M, a)) return 0;
   if (LUZES.has(a.tipo)) return acesa(M, a) ? (a.w || 8) * (0.08 + 0.92 * (a.brilho ?? 100) / 100) : 0.4;
   if (a.tipo === 'tomada') return a.on ? (a.carga || 0) : 0;
   if (a.tipo === 'aquecedor') return aquece(a, S) ? (a.w || 1500) : 0;

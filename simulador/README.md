@@ -5,6 +5,11 @@ Casa em 3D para experimentar antes de mexer na casa verdadeira: luzes, interrupt
 
 Traz uma casa inventada (`src/exemplo.js`). A planta verdadeira é privada e fica num ficheiro do próprio computador, nunca aqui.
 
+## Decorar e eletricidade
+- **Decorar** (dentro de uma divisão): ideias prontas por tipo de divisão, materiais (ripado, molduras, pedra, papel de parede, azulejo, soalho…), móveis, tomadas e interruptores novos, antes/depois, voltar atrás e lista com áreas. `src/decorar.js`.
+- **Quadro**: disjuntores, a que pertence cada tomada e luz, carga em cada um e a corrente a correr. O caminho dos cabos é calculado e só ilustrativo. `src/quadro.js`.
+- «Por dentro» anda-se a pé: comando no ecrã, ou WASD e setas.
+
 ## Usar
 - `simulador-casa.json` (a casa) na pasta do utilizador ou ao lado do `.exe`. Sem ele abre a casa de exemplo.
 - `casa3d-token.json`, o mesmo da Planta, para copiar o estado real.
@@ -14,7 +19,7 @@ Traz uma casa inventada (`src/exemplo.js`). A planta verdadeira é privada e fic
 npm install
 node --test testes/*.mjs
 node constroi.mjs - exe/simulador.html          # página única, sem dados da casa
-cd exe && go test . && GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "-s -w -H windowsgui" -o Simulador-da-Casa-1.5-Windows.exe .
+cd exe && go test . && GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "-s -w -H windowsgui" -o Simulador-da-Casa-1.6-Windows.exe .
 ```
 Android (depois do `exe/simulador.html` feito): `node android/construir.mjs <build-tools> <android.jar> <bin do JDK> <pasta da chave>`.
 A app abre o `simulador-casa.json` uma vez e fica com ele; a chave da Casa 3D escreve-se na app e fica só no telemóvel.
