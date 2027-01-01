@@ -23,6 +23,13 @@ export function paredes(M, d) {
   const r = rect(M, d), w = r.x1 - r.x0, h = r.y1 - r.y0;
   return [{ n: 'cima', x: r.x0, y: r.y0, ux: 1, uy: 0, nx: 0, ny: 1, L: w }, { n: 'direita', x: r.x1, y: r.y0, ux: 0, uy: 1, nx: -1, ny: 0, L: h }, { n: 'baixo', x: r.x1, y: r.y1, ux: -1, uy: 0, nx: 0, ny: -1, L: w }, { n: 'esquerda', x: r.x0, y: r.y1, ux: 0, uy: -1, nx: 1, ny: 0, L: h }];
 }
+/** Parte da malha acima (lado 1) ou abaixo (lado -1) da altura y0, com os triângulos cortados a direito. */
+function corta(g, y0, lado) {
+  const A = ['position', 'normal', 'uv'].map((k) => [k, g.attributes[k]]).filter((x) => x[1]), out = A.map(() => []), idx = g.index, n = idx ? idx.count : g.attributes.position.count, ponto = (i) => A.map(([, a]) => Array.from({ length: a.itemSize }, (_, k) => a.getComponent(i, k))), alt = (p) => (p[0][1] - y0) * lado; let N = 0;
+  for (let t = 0; t < n; t += 3) { const T = [0, 1, 2].map((k) => ponto(idx ? idx.getX(t + k) : t + k)), P = []; T.forEach((a, k) => { const b = T[(k + 1) % 3], x = alt(a), y = alt(b); if (x >= 0) P.push(a); if ((x > 0 && y < 0) || (x < 0 && y > 0)) { const f = x / (x - y); P.push(a.map((v, j) => v.map((u, m) => u + (b[j][m] - u) * f))); } });
+    for (let k = 1; k + 1 < P.length; k++) for (const p of [P[0], P[k], P[k + 1]]) { p.forEach((v, j) => out[j].push(...v)); N++; } }
+  const r = new THREE.BufferGeometry(); A.forEach(([k, a], j) => r.setAttribute(k, new THREE.Float32BufferAttribute(out[j], a.itemSize))); return r.setIndex([...Array(N).keys()]);
+}
 const zAb = (a) => a.tipo === 'janela' ? [a.peit ?? 0.9, (a.peit ?? 0.9) + (a.alt || 1.2)] : [a.tipo === 'vao' ? a.peit || 0 : 0, a.alt || 2.02]; // vão com peit: começa acima do chão (degraus)
 /** Parte envidraçada, por onde entra a luz: janela inteira, ou porta com vidro (a.vidro = altura onde o vidro começa). */
 const zVidro = (a) => a.tipo === 'porta' && a.vidro != null ? [a.vidro, (a.alt || 2.02) - 0.12] : zAb(a);
@@ -80,7 +87,7 @@ export class Mundo {
   /** Cada piso está no seu grupo, sempre desenhado a partir do chão dele. Na vista da casa toda os grupos vão para o sítio verdadeiro, com um afastamento a mais entre pisos. */
   andar(piso) { let g = this.andares.get(piso); if (!g) { this.andares.set(piso, g = new THREE.Group()); const d = this.desvio(piso); g.position.set(...d); g.userData.piso = piso; this.raiz.add(g); } return g; }
   desvio(piso) { const t = this.vista?.toda, i = this.M.pisos.findIndex((p) => p.id === piso), p = this.M.pisos[i]; return t && p ? [p.dx || 0, (p.cota || 0) + i * (t.afasta || 0), p.dy || 0] : [0, 0, 0]; }
-  arruma() { for (const [p, g] of this.andares) { g.position.set(...this.desvio(p)); g.visible = !this.vista?.toda?.sem?.includes(p); } this.raiz.updateMatrixWorld(true); }
+  arruma() { for (const [p, g] of this.andares) { g.position.set(...this.desvio(p)); g.visible = !this.vista?.toda?.sem?.includes(p); } for (const g of this.itens.values()) if (g.userData.poco) for (const o of g.userData.poco) o.visible = !this.vista?.toda; this.raiz.updateMatrixWorld(true); }
   grupo(id) { if (!this.salas.has(id)) { const g = new THREE.Group(); g.userData.div = id; this.andar(this.M.divisoes.find((d) => d.id === id)?.piso).add(g); this.salas.set(id, g); } return this.salas.get(id); }
   malha(g, geo, m, sala, extra = {}) { const me = new THREE.Mesh(geo, m); me.receiveShadow = true; Object.assign(me.userData, { coze: true, sala, ...extra }); g.add(me); return me; }
   sala(d, passo) {
@@ -147,11 +154,18 @@ export class Mundo {
     }
     g.position.set(a.x, 0, a.y); g.rotation.y = rot; g.userData = { id: a.id, tipo: 'abertura', divs: [p?.id, q?.id].filter(Boolean), rua }; this.andar(a.piso).add(g); this.itens.set(a.id, g);
   }
+  /** Numa divisão com escada que desce, separa o que fica abaixo do chão: na casa toda não se mostra, porque lá em baixo já está a escada verdadeira do outro piso. */
+  poco(g, y0) {
+    const l = []; for (const o of [...g.children]) { if (!o.isMesh) continue; o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; if (b.min.y >= y0 - 0.05) continue; if (b.max.y <= y0 + 0.01) { l.push(o); continue; }
+      const q = o.geometry, f = o.clone(); f.userData = { ...o.userData }; o.geometry = corta(q, y0, 1); f.geometry = corta(q, y0, -1); q.dispose(); g.add(f); l.push(f); }
+    g.userData.poco = l; for (const o of l) o.visible = !this.vista?.toda;
+  }
   poe(x, classe) {
     const velho = this.itens.get(x.id); if (velho) { velho.removeFromParent(); this.obs = this.obs.filter((o) => o.dono !== x.id); }
     const g = classe === 'movel' ? movel(x) : aparelho(x), L = classe === 'movel' ? [x.x, (x.z || 0) + (this.M.divisoes.find((q) => q.id === x.div)?.sobe || 0), x.y, x.rot || 0] : lugar(this.M, x);
     g.position.set(L[0], L[1], L[2]); g.rotation.y = -L[3] * GR; g.userData.id = x.id; g.userData.tipo = classe; g.userData.divs = [x.div];
     for (const [cx, cy, cz, hx, hy, hz, r] of g.userData.occ) { const c = Math.cos(L[3] * GR), s = Math.sin(L[3] * GR); this.obs.push(caixa(L[0] + cx * c - cz * s, L[1] + cy, L[2] + cx * s + cz * c, hx, hy, hz, r - L[3] * GR, x.id)); }
+    if (this.M.divisoes.find((q) => q.id === x.div)?.furo) this.poco(g, -L[1]);
     g.traverse((o) => { if (o.isMesh) o.userData.sala = x.div; }); this.andar(this.M.divisoes.find((q) => q.id === x.div)?.piso ?? x.piso).add(g); this.itens.set(x.id, g); return g;
   }
   /** vista = {piso, div} ; teto = ver o teto (dentro da divisão) */
