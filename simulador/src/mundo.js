@@ -254,7 +254,7 @@ export class Mundo {
     this.ceu = [0.25 * ceu * k, 0.36 * ceu * k, 0.55 * ceu * k].map((x, i) => Math.min([0.72, 0.84, 1][i], x * 0.35) + [0.006, 0.008, 0.016][i]); this.cena.background = (this.cena.background?.isColor ? this.cena.background : new THREE.Color()).setRGB(...this.ceu);
     // o que se vê a brilhar
     M.aparelhos.forEach((a) => { const g = this.itens.get(a.id); if (!g) return; const cs = cores.get(a.id); g.traverse((o) => { const b = o.userData.brilha; if (!b) return;
-      if (b === 'luz') { const q = cs[0], f = a.feitio === 'mesa' || a.feitio === 'pe' ? 1.6 : /^(plafon|tubo|caixa|prato)/.test(a.feitio) ? 2.4 : 5; q[0] + q[1] + q[2] > 0 ? o.material.color.setRGB(...q.map((x) => 0.12 + x * f)) : o.material.color.setRGB(...[0.55, 0.54, 0.5].map((x) => x * Math.min(1, this.lux * k * 0.35))); }
+      if (b === 'luz') { const q = cs[0], f = a.feitio === 'mesa' || /^(pe|lanterna)/.test(a.feitio) ? 1.6 : /^(plafon|tubo|caixa|prato)/.test(a.feitio) ? 2.4 : 5; q[0] + q[1] + q[2] > 0 ? o.material.color.setRGB(...q.map((x) => 0.12 + x * f)) : o.material.color.setRGB(...[0.55, 0.54, 0.5].map((x) => x * Math.min(1, this.lux * k * 0.35))); }
       else if (b.startsWith('fita')) { const c = a.rgbic ? cs[Math.floor(+b.slice(4) / 2)] : cs[0]; o.material.color.setRGB(...c.map((x) => 0.03 + x * 4)); }
       else if (b.startsWith('canal')) { const on = (a.canais || [])[+b.slice(5)]?.on; o.material.color.set(on ? '#ffb13d' : '#2f6bff').multiplyScalar(on ? 2.2 : 1.1); }
       else if (b === 'ecra') o.material.color.setScalar(a.on === false || !sim.comDisjuntor(M, a) ? 0.015 : 1.15);
