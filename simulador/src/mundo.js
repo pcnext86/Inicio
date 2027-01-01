@@ -23,7 +23,7 @@ export function paredes(M, d) {
   const r = rect(M, d), w = r.x1 - r.x0, h = r.y1 - r.y0;
   return [{ n: 'cima', x: r.x0, y: r.y0, ux: 1, uy: 0, nx: 0, ny: 1, L: w }, { n: 'direita', x: r.x1, y: r.y0, ux: 0, uy: 1, nx: -1, ny: 0, L: h }, { n: 'baixo', x: r.x1, y: r.y1, ux: -1, uy: 0, nx: 0, ny: -1, L: w }, { n: 'esquerda', x: r.x0, y: r.y1, ux: 0, uy: -1, nx: 1, ny: 0, L: h }];
 }
-const zAb = (a) => a.tipo === 'janela' ? [a.peit ?? 0.9, (a.peit ?? 0.9) + (a.alt || 1.2)] : [0, a.alt || 2.02];
+const zAb = (a) => a.tipo === 'janela' ? [a.peit ?? 0.9, (a.peit ?? 0.9) + (a.alt || 1.2)] : [a.tipo === 'vao' ? a.peit || 0 : 0, a.alt || 2.02]; // vão com peit: começa acima do chão (degraus)
 /** Parte envidraçada, por onde entra a luz: janela inteira, ou porta com vidro (a.vidro = altura onde o vidro começa). */
 const zVidro = (a) => a.tipo === 'porta' && a.vidro != null ? [a.vidro, (a.alt || 2.02) - 0.12] : zAb(a);
 export function furos(M, d, p) {
@@ -74,8 +74,9 @@ export class Mundo {
     const M = this.M, g = this.grupo(d.id), r = rect(M, d), H = d.pd || 2.6, w = r.x1 - r.x0, h = r.y1 - r.y0, mx = d.mat || {};
     const chao = mx.chao || (d.ext ? ['mosaico', '#b9ada0'] : ['mosaico', '#d9d3cb']), par = mx.parede || (d.ext ? ['reboco', '#ece8e0'] : ['tinta', '#f0eeea']), tet = mx.teto || ['tinta', '#f5f4f1'];
     const cor = (l) => mat(l[0], l[1], { ...(l[2] ? { foto: l[2], lado: l[3] || 1 } : {}) }), e = d.ext ? 0 : PAREDE;
-    const S = grelha(w + 2 * e, passo, []), T = grelha(h + 2 * e, passo, []);
-    this.malha(g, face([r.x0 - e, 0, r.y0 - e], [1, 0, 0], [0, 0, 1], [0, 1, 0], S, T), cor(chao), d.id, { parte: 'chao', div: d.id });
+    const q = d.furo, fx = d.x - r.x0 + e, fy = d.y - r.y0 + e; // furo = [x, y, largura, comprimento] sem chão, para a escada que desce
+    const S = grelha(w + 2 * e, passo, q ? [q[0] + fx, q[0] + q[2] + fx] : []), T = grelha(h + 2 * e, passo, q ? [q[1] + fy, q[1] + q[3] + fy] : []);
+    this.malha(g, face([r.x0 - e, d.sobe || 0, r.y0 - e], [1, 0, 0], [0, 0, 1], [0, 1, 0], S, T, q && ((s, t) => s > q[0] + fx && s < q[0] + q[2] + fx && t > q[1] + fy && t < q[1] + q[3] + fy)), cor(chao), d.id, { parte: 'chao', div: d.id });
     if (!d.ext || d.coberto) { const t = this.malha(g, face([r.x0, H, r.y0], [1, 0, 0], [0, 0, 1], [0, -1, 0], grelha(w, passo * 1.4, []), grelha(h, passo * 1.4, [])), cor(tet), d.id, { parte: 'teto', div: d.id }); t.userData.teto = true; this.obs.push(Object.assign(caixa(r.cx, H + 0.06, r.cy, w / 2 + 0.1, 0.05, h / 2 + 0.1), { casa: 1 })); }
     const topo = mat('liso', '#3a3d42', { rug: 0.9 }), rod = mat('liso', mx.rodape || '#e9e6df', { rug: 0.5 });
     paredes(M, d).forEach((p, ip) => {
@@ -87,8 +88,8 @@ export class Mundo {
       if (meia) this.malha(g, face([p.x, 0, p.y], [p.ux, 0, p.uy], [0, 1, 0], [p.nx, 0, p.ny], Ss, Hs, mt(true)), cor(meia.slice(1)), d.id, { parte: 'parede', ip, div: d.id, parede: true, semEditar: true });
       if (d.ext) return;
       // rodapé, topo da parede e obstáculos à luz
-      const por = F.filter((f) => f.z0 < 0.05).sort((a, b) => a.a0 - b.a0); let s0 = 0; const tr = []; for (const f of por) { if (f.a0 - s0 > 0.03) tr.push([s0, f.a0]); s0 = f.a1; } if (p.L - s0 > 0.03) tr.push([s0, p.L]);
-      for (const [a, b] of tr) { const L = b - a, c = (a + b) / 2, q = new THREE.BoxGeometry(L, 0.075, 0.012, Math.max(1, Math.round(L / 0.5)), 1, 1).rotateY(Math.atan2(-p.uy, p.ux)).translate(p.x + p.ux * c + p.nx * 0.006, 0.0375, p.y + p.uy * c + p.ny * 0.006); this.malha(g, q, rod, d.id, { parte: 'rodape', div: d.id, teto: false, parede: true, fino: true }); }
+      const por = d.furo ? [{ a0: 0, a1: p.L }] : F.filter((f) => f.z0 < 0.05).sort((a, b) => a.a0 - b.a0); let s0 = 0; const tr = []; for (const f of por) { if (f.a0 - s0 > 0.03) tr.push([s0, f.a0]); s0 = f.a1; } if (p.L - s0 > 0.03) tr.push([s0, p.L]);
+      for (const [a, b] of tr) { const L = b - a, c = (a + b) / 2, q = new THREE.BoxGeometry(L, 0.075, 0.012, Math.max(1, Math.round(L / 0.5)), 1, 1).rotateY(Math.atan2(-p.uy, p.ux)).translate(p.x + p.ux * c + p.nx * 0.006, 0.0375 + (d.sobe || 0), p.y + p.uy * c + p.ny * 0.006); this.malha(g, q, rod, d.id, { parte: 'rodape', div: d.id, teto: false, parede: true, fino: true }); }
       const tp = new THREE.PlaneGeometry(p.L + 0.1, 0.1).rotateX(-Math.PI / 2).rotateY(Math.atan2(-p.uy, p.ux)).translate(p.x + p.ux * p.L / 2 - p.nx * 0.05, H + 0.001, p.y + p.uy * p.L / 2 - p.ny * 0.05); this.malha(g, tp, topo, d.id, { topo: true, div: d.id });
       const ob = (a, b, z0, z1) => { if (b - a < 0.01 || z1 - z0 < 0.01) return; const c = (a + b) / 2; this.obs.push(Object.assign(caixa(p.x + p.ux * c - p.nx * 0.025, (z0 + z1) / 2, p.y + p.uy * c - p.ny * 0.025, p.ux ? (b - a) / 2 : 0.02, (z1 - z0) / 2, p.ux ? 0.02 : (b - a) / 2), { casa: 1 })); };
       let a0 = 0; for (const f of [...F].sort((a, b) => a.a0 - b.a0)) { ob(a0, f.a0, 0, H); ob(f.a0, f.a1, 0, f.z0); ob(f.a0, f.a1, f.z1, H); a0 = Math.max(a0, f.a1); } ob(a0, p.L, 0, H);
@@ -97,15 +98,17 @@ export class Mundo {
   abertura(a) {
     const M = this.M, [p, q] = sim.lados(M, a), din = p && !p.ext ? p : q && !q.ext ? q : p || q; if (!din) return;
     const g = new THREE.Group(), rot = a.o === 'V' ? Math.PI / 2 : 0, s = din === q ? 1 : -1, [z0, z1] = zAb(a), w = a.larg, h = z1 - z0, cx = mat('madeira', a.cor || (a.tipo === 'janela' ? '#2a1d18' : '#8a5a34')), rua = !p || !q || p.ext || q.ext;
-    const c = (m, W, Hh, D, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(W, Hh, D, Math.max(1, Math.round(W / 0.35)), Math.max(1, Math.round(Hh / 0.35)), 1), m); b.position.set(x, y + Hh / 2, z); b.castShadow = true; b.receiveShadow = true; Object.assign(b.userData, { coze: true, sala: din.id }); g.add(b); return b; };
+    const c = (m, W, Hh, D, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(W, Hh, D, Math.max(1, Math.round(W / 0.35)), Math.max(1, Math.round(Hh / 0.35)), 1), m); { const P = b.geometry.attributes.position, N = b.geometry.attributes.normal, U = b.geometry.attributes.uv; for (let i = 0; i < P.count; i++) { const q = [P.getX(i), P.getY(i), P.getZ(i)], ao = Math.abs(N.getX(i)) > 0.5 ? [1, 2] : Math.abs(N.getY(i)) > 0.5 ? [0, 2] : Hh > W ? [1, 0] : [0, 1]; U.setXY(i, q[ao[0]], q[ao[1]]); } } // veio da madeira ao comprido
+    b.position.set(x, y + Hh / 2, z); b.castShadow = true; b.receiveShadow = true; Object.assign(b.userData, { coze: true, sala: din.id }); g.add(b); return b; };
     const e = 0.055;
-    if (a.tipo === 'vao') { const H = din.pd || 2.6, l = din.mat?.parede || ['tinta', '#f0eeea'], pr = mat(l[0], l[1]); if (H - z1 > 0.02) c(pr, w, H - z1 + 0.01, 0.097, 0, z1, 0); else c(pr, w, 0.02, 0.1, 0, H, 0); for (const k of [-1, 1]) if (!a.batentes || a.batentes[(k + 1) / 2]) c(pr, 0.01, z1, 0.102, k * (w / 2 - 0.004), 0, 0); } // forra a espessura da parede
+    if (a.tipo === 'vao') { const H = din.pd || 2.6, l = din.mat?.parede || ['tinta', '#f0eeea'], pr = mat(l[0], l[1]); if (H - z1 > 0.02) c(pr, w, H - z1 + 0.01, 0.097, 0, z1, 0); else c(pr, w, 0.02, 0.1, 0, H, 0); for (const k of [-1, 1]) if (!a.batentes || a.batentes[(k + 1) / 2]) c(pr, 0.01, z1 - z0, 0.102, k * (w / 2 - 0.004), z0, 0);
+      if (a.arco) { const R = w / 2, s = new THREE.Shape(); s.moveTo(-R, 0); for (let i = 0; i <= 24; i++) s.lineTo(-R * Math.cos(Math.PI * i / 24), R * Math.sin(Math.PI * i / 24)); s.lineTo(R, R); s.lineTo(-R, R); const ge = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: false }); ge.setIndex([...Array(ge.attributes.position.count).keys()]); const q = new THREE.Mesh(ge, pr); q.position.set(0, z1 - R, -0.05); q.castShadow = q.receiveShadow = true; Object.assign(q.userData, { coze: true, sala: din.id }); g.add(q); } } // forra a espessura da parede
     if (a.tipo !== 'vao') { c(cx, e, h, 0.13, -w / 2 + e / 2, z0, 0); c(cx, e, h, 0.13, w / 2 - e / 2, z0, 0); c(cx, w, e, 0.13, 0, z1 - e, 0); }
     if (a.tipo === 'janela') {
-      c(cx, w, e, 0.16, 0, z0, 0); const n = w > 0.9 ? 2 : 1, L = (w - 2 * e) / n;
+      c(cx, w, e, 0.16, 0, z0, 0); const n = a.folhas || (w > 0.9 ? 2 : 1), L = (w - 2 * e) / n;
       for (let i = 0; i < n; i++) { const x = -w / 2 + e + L * (i + 0.5), f = new THREE.Group(); f.position.set(x - (i ? -1 : 1) * L / 2, 0, 0); if (a.aberta) f.rotation.y = (i ? -1 : 1) * 1.1 * (a.o === 'V' ? s : -s) * -1; const dx = (i ? -1 : 1) * L / 2;
         for (const [W, Hh, X, Y] of [[0.045, h - 2 * e, dx - L / 2 + 0.0225, z0 + e], [0.045, h - 2 * e, dx + L / 2 - 0.0225, z0 + e], [L, 0.045, dx, z0 + e], [L, 0.045, dx, z1 - e - 0.045]]) { const b = c(cx, W, Hh, 0.045, X, Y, 0); g.remove(b); f.add(b); }
-        const v = new THREE.Mesh(new THREE.PlaneGeometry(L - 0.08, h - 2 * e - 0.08), vidro()); v.material.side = 2; v.position.set(dx, z0 + h / 2, 0); f.add(v); if (a.quadros) { for (const W of [1]) { const b = c(cx, 0.02, h - 2 * e, 0.03, dx, z0 + e, 0); g.remove(b); f.add(b); } for (const k of [1 / 3, 2 / 3]) { const b = c(cx, L, 0.02, 0.03, dx, z0 + e + (h - 2 * e) * k, 0); g.remove(b); f.add(b); } } g.add(f); }
+        const [qc, ql] = Array.isArray(a.quadros) ? a.quadros : [2, 3], v = new THREE.Mesh(new THREE.PlaneGeometry(L - 0.08, h - 2 * e - 0.08), a.fosco ? fosco() : vidro()); v.material.side = 2; v.position.set(dx, z0 + h / 2, 0); f.add(v); if (a.quadros) { for (let k = 1; k < qc; k++) { const b = c(cx, 0.02, h - 2 * e, 0.03, dx - L / 2 + L * k / qc, z0 + e, 0); g.remove(b); f.add(b); } for (let k = 1 / ql; k < 0.999; k += 1 / ql) { const b = c(cx, L, 0.02, 0.03, dx, z0 + e + (h - 2 * e) * k, 0); g.remove(b); f.add(b); } } g.add(f); }
       if (a.caixa) c(mat('liso', '#eceae4', { rug: 0.6 }), w + 0.3, Math.min(0.5, (din.pd || 2.6) - z1), 0.14, 0, z1, s * 0.115);
       if (a.estore) { const lam = []; const y0 = z1 - h * (a.estoreAte ?? 1); for (let y = Math.max(z0 + 0.03, y0); y < z1; y += 0.05) lam.push(new THREE.BoxGeometry(w - 0.06, 0.046, 0.012).translate(0, y, 0)); const b = new THREE.Mesh(mergeGeometries(lam), mat('liso', '#d9d6ce', { rug: 0.6 })); b.position.z = (a.o === 'V' ? -1 : -1) * s * 0.09; b.userData = { coze: true, sala: din.id, deixa: 0.14 }; b.castShadow = b.receiveShadow = true; g.add(b); }
       if (a.estore) this.obs.push(Object.assign(caixa(a.x, z1 - h * (a.estoreAte ?? 1) / 2, a.y, a.o === 'V' ? 0.01 : w / 2, h * (a.estoreAte ?? 1) / 2, a.o === 'V' ? w / 2 : 0.01), { dono: a.id, casa: 1 }));
@@ -133,7 +136,7 @@ export class Mundo {
   }
   poe(x, classe) {
     const velho = this.itens.get(x.id); if (velho) { velho.removeFromParent(); this.obs = this.obs.filter((o) => o.dono !== x.id); }
-    const g = classe === 'movel' ? movel(x) : aparelho(x), L = classe === 'movel' ? [x.x, x.z || 0, x.y, x.rot || 0] : lugar(this.M, x);
+    const g = classe === 'movel' ? movel(x) : aparelho(x), L = classe === 'movel' ? [x.x, (x.z || 0) + (this.M.divisoes.find((q) => q.id === x.div)?.sobe || 0), x.y, x.rot || 0] : lugar(this.M, x);
     g.position.set(L[0], L[1], L[2]); g.rotation.y = -L[3] * GR; g.userData.id = x.id; g.userData.tipo = classe; g.userData.divs = [x.div];
     for (const [cx, cy, cz, hx, hy, hz, r] of g.userData.occ) { const c = Math.cos(L[3] * GR), s = Math.sin(L[3] * GR); this.obs.push(caixa(L[0] + cx * c - cz * s, L[1] + cy, L[2] + cx * s + cz * c, hx, hy, hz, r - L[3] * GR, x.id)); }
     g.traverse((o) => { if (o.isMesh) o.userData.sala = x.div; }); this.raiz.add(g); this.itens.set(x.id, g); return g;
@@ -204,15 +207,16 @@ export class Mundo {
     const cc = so.alt > 0.15 ? [0.93, 0.99, 1.08] : [0.9, 0.95, 1.2];
     for (const a of M.aberturas) { const k = 'j:' + a.id; if (Fs.some((F) => F.luzes.has(k))) { const lm = ceu * 0.5 * a.larg * ((z) => z[1] - z[0])(a.aberta ? zAb(a) : zVidro(a)) * (a.fosco ? 0.5 : 0.7) * (a.estore ? 1 - 0.98 * (a.estoreAte ?? 1) : 1); pesos.set(k, cc.map((x) => x * lm)); } }
     for (const d of M.divisoes) if (d.luzCima) { const q = d.luzCima, lm = ceu * 0.5 * q.larg * q.comp * (q.passa ?? 0.35); pesos.set('j:cima-' + d.id, cc.map((x) => x * lm)); } // claridade que desce pela caixa da escada
-    const base = this.base = this.vista.div ? 1.3 : Math.max(1.3, Math.min(40, (this.lux || 0) * 0.1)); // visto de cima, um mínimo para se perceberem as divisões às escuras (não conta nos lux)
+    this.rua = !this.vista.div && M.divisoes.some((d) => d.ext && !d.coberto && d.w * d.h >= 20 && (!this.vista.piso || d.piso === this.vista.piso)); // um pátio grande ao sol não pode ficar queimado quando se vê o piso de cima
+    const base = this.base = this.vista.div ? 1.3 : Math.max(1.3, this.rua ? (this.lux || 0) * 0.16 : Math.min(40, (this.lux || 0) * 0.1)); // visto de cima, um mínimo para se perceberem as divisões às escuras (não conta nos lux)
     for (const F of Fs) { F.extra = (base - 1.3) * 0.897; F.somar(pesos, cc.map((x) => x * ceu * (this.vista.div ? 0.6 : 0.15)), base); }
     // olho: adapta-se à luz da divisão (ou da casa) que se está a ver
-    let e = 0, ar = 0, at = 0, cl = 0, e4 = 0; for (const F of Fs) for (let i = 0; i < F.N; i += 7) { const d = M.divisoes[F.sala[i]]; if (!d || (this.vista.div ? d.id !== this.vista.div && !(this.vistas?.has(d.id) && !d.ext) : (this.vista.piso && d.piso !== this.vista.piso))) continue; if (!this.vista.div && d.ext) continue; const j = i * 3; const q = Math.min(4000, 0.2126 * F.irr[j] + 0.7152 * F.irr[j + 1] + 0.0722 * F.irr[j + 2]) + 0.01; const A = F.area[i] * (this.vista.div && d.id !== this.vista.div ? 0.12 : 1); e += A * q * q; ar += A * q; at += A; cl += A * F.rho[i]; e4 += (d.id === this.vista.div ? A : 0) * (q * F.rho[i]) ** 3; }
+    let e = 0, ar = 0, at = 0, cl = 0, e4 = 0; for (const F of Fs) for (let i = 0; i < F.N; i += 7) { const d = M.divisoes[F.sala[i]]; if (!d || (this.vista.div ? d.id !== this.vista.div && !(this.vistas?.has(d.id) && !d.ext) : (this.vista.piso && d.piso !== this.vista.piso))) continue; if (!this.vista.div && d.ext && (d.coberto || (d.w * d.h < 20))) continue; const j = i * 3; const q = Math.min(4000, 0.2126 * F.irr[j] + 0.7152 * F.irr[j + 1] + 0.0722 * F.irr[j + 2]) + 0.01; const A = F.area[i] * (this.vista.div && d.id !== this.vista.div ? 0.12 : !this.vista.div && d.ext ? 0.25 : 1); e += A * q * q; ar += A * q; at += A; cl += A * F.rho[i]; e4 += (d.id === this.vista.div ? A : 0) * (q * F.rho[i]) ** 3; }
     this.lux = this.vista.div ? Math.sqrt(e / (at || 1)) : e / (ar || 1); /* dentro, os cantos escuros contam mais */ let alvo = 2.7 / Math.max(this.vista.div ? 16 : 26, this.lux) ** 0.93 * expo * (this.vista.div ? Math.min(1, 0.46 / (cl / (at || 1))) : 1); /* divisões muito claras pedem menos exposição */ if (this.vista.div) alvo = Math.min(alvo, 2.0 * expo / Math.max(8, (e4 / (at || 1)) ** (1 / 3))); this.escala = brusco ? alvo : this.escala + (alvo - this.escala) * 0.15; const k = this.escala;
     for (const F of Fs) { F.esc = k; for (let i = 0; i < F.irr.length; i++) F.irr[i] *= k; for (const [o] of F.malhas) o.geometry.attributes.irr.needsUpdate = true; }
     // sol
     const ds = sim.dirSol(M, so), c = this.centro || { x: 0, y: 0, r: 8 }; this.sol.target.position.set(c.x, 0, c.y); this.sol.position.set(c.x + ds.x * 20, Math.max(0.5, ds.z * 20), c.y + ds.y * 20); const sc = this.sol.shadow.camera; if (sc.right !== c.r) { sc.left = sc.bottom = -c.r; sc.right = sc.top = c.r; sc.near = 1; sc.far = 45; sc.updateProjectionMatrix(); }
-    this.sol.intensity = so.alt > 0.02 ? Math.min(14, 24000 * alt * (1 - 0.92 * nu) * k) : 0; this.sol.color.setRGB(1, 0.92 - 0.25 * (1 - alt) ** 4, 0.82 - 0.5 * (1 - alt) ** 4); this.sol.visible = this.sol.intensity > 0;
+    this.sol.intensity = so.alt > 0.02 ? Math.min(this.rua ? 5 : 14, 24000 * alt * (1 - 0.92 * nu) * k) : 0; this.sol.color.setRGB(1, 0.92 - 0.25 * (1 - alt) ** 4, 0.82 - 0.5 * (1 - alt) ** 4); this.sol.visible = this.sol.intensity > 0;
     this.ceu = [0.25 * ceu * k, 0.36 * ceu * k, 0.55 * ceu * k].map((x, i) => Math.min([0.72, 0.84, 1][i], x * 0.35) + [0.006, 0.008, 0.016][i]); this.cena.background = (this.cena.background?.isColor ? this.cena.background : new THREE.Color()).setRGB(...this.ceu);
     // o que se vê a brilhar
     M.aparelhos.forEach((a) => { const g = this.itens.get(a.id); if (!g) return; const cs = cores.get(a.id); g.traverse((o) => { const b = o.userData.brilha; if (!b) return;

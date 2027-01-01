@@ -113,8 +113,11 @@ const fluxo = (larg, alt, dT) => 0.065 * larg * alt ** 1.5 * Math.sqrt(Math.abs(
 export function temperaturaRua(M, min) { return M.rua.T + (M.rua.amplitude ?? 3.5) * Math.cos(TAU * (min / 1440 - 15 / 24)); }
 
 /** Avança a casa `seg` segundos. */
+/** Troca entre dois volumes num passo dt, sem passar do equilíbrio: uma divisão minúscula com passagens largas não pode fazer a conta explodir. */
+const troca = (G, Ca, Cb, dt) => { const C = Ca * Cb === Infinity ? Math.min(Ca, Cb) : Ca * Cb / (Ca + Cb); return C / dt * (1 - Math.exp(-G * dt / C)); };
 export function passo(M, S, seg) {
-  const n = Math.max(1, Math.ceil(seg / 20)), dt = seg / n;
+  const n = Math.max(1, Math.ceil(seg / 20)), dt = seg / n, parte = {}; for (const l of S.lig.aberturas) for (const i of [l.a, l.b]) if (i) parte[i] = (parte[i] || 0) + 1;
+  const vol = {}; for (const d of M.divisoes) vol[d.id] = volume(d) / (parte[d.id] || 1);
   for (let k = 0; k < n; k++) {
     const Tr = temperaturaRua(M, S.min), vr = vapor(Tr, M.rua.H), Q = {}, QM = {}, W = {};
     const s = sol(S.dia, S.min / 60), I = irradiancia(s.alt, M.rua.nuvens);
@@ -135,7 +138,7 @@ export function passo(M, S, seg) {
       const A = a && S.div[a], B = b && S.div[b], TA = A ? A.T : Tr, TB = B ? B.T : Tr, vA = A ? A.v : vr, vB = B ? B.v : vr;
       const alt = ab.alt || 2, abre = ab.tipo === 'vao' ? 1 : ab.aberta ? (ab.tipo === 'janela' ? 0.6 : 1) : 0;
       const rua = !a || !b, G = abre * AR * fluxo(ab.larg, alt, TA - TB) * (rua ? 1 + (M.rua.vento || 0) / 12 : 1) + (rua ? (ab.tipo === 'janela' || ab.vidro != null ? (ab.estore ? 2.6 : 4) : 2.5) * ab.larg * alt : 1.5);
-      const q = G * (TA - TB), w = (abre * fluxo(ab.larg, alt, TA - TB) + 0.0015) * (vA - vB);
+      const Va = a ? vol[a] : Infinity, Vb = b ? vol[b] : Infinity, q = troca(G, AR * 4 * Va, AR * 4 * Vb, dt) * (TA - TB), w = troca(abre * fluxo(ab.larg, alt, TA - TB) + 0.0015, Va, Vb, dt) * (vA - vB);
       if (a) { Q[a] -= q; W[a] -= w; } if (b) { Q[b] += q; W[b] += w; }
       if ((ab.tipo === 'janela' || ab.vidro != null) && rua) {
         const av = ab.vidro != null ? Math.max(0, alt - 0.12 - ab.vidro) : alt, livre = ab.estore ? 1 - (ab.estoreAte ?? 1) : 1;

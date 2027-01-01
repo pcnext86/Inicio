@@ -24,3 +24,8 @@ test('regra: só dispara quando muda, e espera o tempo pedido', () => {
 });
 test('humidade: desumidificador baixa-a; orvalho certo', () => { const M = casa(); M.aparelhos = [{ id: 'd', tipo: 'desumidificador', div: 'a', on: true, alvo: 40, w: 250 }]; const S = s.estadoInicial(M), h0 = s.hr(S.div.a.T, S.div.a.v); s.passo(M, S, 7200); assert.ok(s.hr(S.div.a.T, S.div.a.v) < h0 - 4); assert.ok(Math.abs(s.orvalho(20, 50) - 9.3) < 0.2); });
 test('porta com vidro: deixa entrar sol, a de madeira não', () => { const c = (vidro) => { const M = casa(); M.aparelhos = []; M.rua.nuvens = 0; M.norte = -90; M.aberturas[1] = { id: 'pv', tipo: 'porta', piso: 'r', x: 0, y: 2, o: 'V', larg: 1.4, alt: 2.1, aberta: false, ...(vidro ? { vidro: 0.05 } : {}) }; const S = s.estadoInicial(M); S.dia = 1; S.min = 720; s.passo(M, S, 7200); return S.div.a.T; }; assert.ok(c(true) > c(false) + 0.3, `${c(true)} ${c(false)}`); });
+test('uma divisão minúscula com passagens largas não rebenta a conta', () => {
+  const d = (id, x, w, h, T) => ({ id, nome: id, piso: 'P', x, y: 0, w, h, pd: 2.6, T, H: 70, perdas: 1, renova: 0.5 }), v = (id, x) => ({ id, tipo: 'vao', piso: 'P', x, y: 0.4, o: 'V', larg: 0.7, alt: 2.4 });
+  const M = { lat: 39.5, dia: 1, rua: { T: 8, H: 90, nuvens: 0.9, amplitude: 3, vento: 1 }, pisos: [{ id: 'P', cota: 0, dx: 0, dy: 0 }], divisoes: [d('a', 0, 4, 4, 12), d('n', 4, 0.6, 0.8, 16), d('c', 4.6, 4, 4, 22)], aberturas: [v('v1', 4), v('v2', 4.6)], moveis: [], aparelhos: [{ id: 'q', tipo: 'aquecedor', div: 'n', x: 4.3, y: 0.1, w: 1000, alvo: 40, on: true }], regras: [] };
+  const S = s.estadoInicial(M); for (let i = 0; i < 240; i++) { s.passo(M, S, 360); for (const k of Object.values(S.div)) assert.ok(k.T > 0 && k.T < 60 && k.v > 0, JSON.stringify(k)); }
+});
