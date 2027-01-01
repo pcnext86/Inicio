@@ -37,8 +37,8 @@ orb.addEventListener('change', () => { sujo = true; if (foto) { foto.mexeu(); fo
 function refazMundo() { mundo.construir(M); mundo.mostrar(vista); S.lig = sim.ligacoes(M); ilumina = true; sujo = true; }
 function cozer(p) { mundo.cozer(p && [p]); S.lig = sim.ligacoes(M); }
 const limites = () => { const l = vista.div ? [div(vista.div)] : M.divisoes.filter((d) => !vista.piso || d.piso === vista.piso); const x0 = Math.min(...l.map((d) => d.x)), y0 = Math.min(...l.map((d) => d.y)), x1 = Math.max(...l.map((d) => d.x + d.w)), y1 = Math.max(...l.map((d) => d.y + d.h)); return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 }; };
-function enquadra() {
-  const c = limites(), r = Math.max(c.w / Math.min(1.5, cam.aspect), c.h * 1.1) * (cam.aspect < 1 ? 1.06 : 1); mundo.centro = { x: c.x, y: c.y, r: Math.max(c.w, c.h) * 0.75 + 1 };
+function enquadra() { mundo.dentro = dentro; mundo.mostrar(vista);
+  const c = limites(), r = Math.max(c.w / Math.min(1.5, cam.aspect), c.h * 1.1) * (cam.aspect < 1 ? 1.06 : 1); mundo.centro = { x: c.x, y: c.y, r: Math.max(c.w, c.h) * 0.75 + (vista.div && dentro ? 6 : 1) };
   if (dentro && vista.div) { const d = div(vista.div), q = rect(M, d), larg = d.w > d.h; cam.fov = 72; const a = new THREE.Vector3(q.x1 - 0.35, 1.55, q.y1 - 0.35), b = new THREE.Vector3(q.x0 + (larg ? 0.5 : 0.3), 1.05, q.y0 + 0.4); cam.position.copy(a); orb.target.copy(a).add(b.sub(a).normalize().multiplyScalar(0.05)); orb.enableZoom = false; orb.enablePan = false; orb.rotateSpeed = -0.35; orb.maxPolarAngle = 2.7; orb.minPolarAngle = 0.5; }
   else { cam.fov = 42; orb.target.set(c.x, 0.6, c.y); cam.position.set(c.x + r * 0.28, r * 1.05 + 2, c.y + r * 0.95 + 1); orb.enableZoom = true; orb.enablePan = true; orb.rotateSpeed = 1; orb.maxPolarAngle = 1.5; orb.minPolarAngle = 0; }
   cam.updateProjectionMatrix(); orb.update(); sujo = true; ilumina = true; refl = 0;

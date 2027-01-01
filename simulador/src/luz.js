@@ -75,7 +75,7 @@ export class Forno {
       for (let k = 0; k < idx.length; k++) { const j = idx[k] * 3, e = val[k]; irr[j] += e * r; irr[j + 1] += e * g; irr[j + 2] += e * b; }
       for (let s = 0; s < this.nSalas; s++) { const e = l.salas[s]; amb[3 * s] += e * r; amb[3 * s + 1] += e * g; amb[3 * s + 2] += e * b; }
     }
-    for (let i = 0; i < N; i++) { const s = sala[i] * 3, j = i * 3, a = ao[i], c = rua[i] * (0.5 + 0.5 * this.n[j + 1]); irr[j] += a * (amb[s] + c * ceu[0]); irr[j + 1] += a * (amb[s + 1] + c * ceu[1]); irr[j + 2] += a * (amb[s + 2] + c * ceu[2]); }
+    for (let i = 0; i < N; i++) { const s = sala[i] * 3, j = i * 3, a = ao[i], c = rua[i] * (0.65 + 0.35 * this.n[j + 1]); irr[j] += a * (amb[s] + c * ceu[0]); irr[j + 1] += a * (amb[s + 1] + c * ceu[1]); irr[j + 2] += a * (amb[s + 2] + c * ceu[2]); }
     return amb;
   }
 }

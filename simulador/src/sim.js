@@ -134,14 +134,14 @@ export function passo(M, S, seg) {
       if (!a && !b) continue;
       const A = a && S.div[a], B = b && S.div[b], TA = A ? A.T : Tr, TB = B ? B.T : Tr, vA = A ? A.v : vr, vB = B ? B.v : vr;
       const alt = ab.alt || 2, abre = ab.tipo === 'vao' ? 1 : ab.aberta ? (ab.tipo === 'janela' ? 0.6 : 1) : 0;
-      const rua = !a || !b, G = abre * AR * fluxo(ab.larg, alt, TA - TB) * (rua ? 1 + (M.rua.vento || 0) / 12 : 1) + (rua ? (ab.tipo === 'janela' ? (ab.estore ? 2.6 : 4) : 2.5) * ab.larg * alt : 1.5);
+      const rua = !a || !b, G = abre * AR * fluxo(ab.larg, alt, TA - TB) * (rua ? 1 + (M.rua.vento || 0) / 12 : 1) + (rua ? (ab.tipo === 'janela' || ab.vidro != null ? (ab.estore ? 2.6 : 4) : 2.5) * ab.larg * alt : 1.5);
       const q = G * (TA - TB), w = (abre * fluxo(ab.larg, alt, TA - TB) + 0.0015) * (vA - vB);
       if (a) { Q[a] -= q; W[a] -= w; } if (b) { Q[b] += q; W[b] += w; }
-      if (ab.tipo === 'janela' && rua) {
-        const livre = ab.estore ? 1 - (ab.estoreAte ?? 1) : 1;
+      if ((ab.tipo === 'janela' || ab.vidro != null) && rua) {
+        const av = ab.vidro != null ? Math.max(0, alt - 0.12 - ab.vidro) : alt, livre = ab.estore ? 1 - (ab.estoreAte ?? 1) : 1;
         const fx = ab.o === 'V' ? (a ? 1 : -1) : 0, fy = ab.o === 'V' ? 0 : (a ? 1 : -1);    // para onde a janela olha
         const dir = dirSol(M, s), c = Math.max(0, fx * dir.x + fy * dir.y), alvo = a || b;
-        QM[alvo] += livre * ab.larg * alt * 0.6 * (I.direta * c + I.difusa * 0.5);
+        QM[alvo] += livre * ab.larg * av * 0.6 * (I.direta * c + I.difusa * 0.5);
       }
     }
     for (const d of M.divisoes) {
