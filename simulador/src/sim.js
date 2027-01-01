@@ -137,10 +137,11 @@ export function passo(M, S, seg) {
       const rua = !a || !b, G = abre * AR * fluxo(ab.larg, alt, TA - TB) * (rua ? 1 + (M.rua.vento || 0) / 12 : 1) + (rua ? (ab.tipo === 'janela' ? (ab.estore ? 2.6 : 4) : 2.5) * ab.larg * alt : 1.5);
       const q = G * (TA - TB), w = (abre * fluxo(ab.larg, alt, TA - TB) + 0.0015) * (vA - vB);
       if (a) { Q[a] -= q; W[a] -= w; } if (b) { Q[b] += q; W[b] += w; }
-      if (ab.tipo === 'janela' && rua && !ab.estore) {
+      if (ab.tipo === 'janela' && rua) {
+        const livre = ab.estore ? 1 - (ab.estoreAte ?? 1) : 1;
         const fx = ab.o === 'V' ? (a ? 1 : -1) : 0, fy = ab.o === 'V' ? 0 : (a ? 1 : -1);    // para onde a janela olha
         const dir = dirSol(M, s), c = Math.max(0, fx * dir.x + fy * dir.y), alvo = a || b;
-        QM[alvo] += ab.larg * alt * 0.6 * (I.direta * c + I.difusa * 0.5);
+        QM[alvo] += livre * ab.larg * alt * 0.6 * (I.direta * c + I.difusa * 0.5);
       }
     }
     for (const d of M.divisoes) {

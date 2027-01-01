@@ -62,8 +62,8 @@ export class Mundo {
     for (const a of M.aberturas) this.abertura(a);
     for (const m of M.moveis) this.poe(m, 'movel'); for (const a of M.aparelhos) this.poe(a, 'aparelho');
     // só para as sombras do sol: paredes e tetos que a câmara não vê
-    const gs = this.obs.filter((o) => o.casa).map((o) => new THREE.BoxGeometry(o.hx * 2 + 0.03, o.hy * 2 + 0.03, o.hz * 2 + 0.03).translate(o.cx, o.cy, o.cz));
-    if (gs.length) { const s = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); s.castShadow = true; s.userData.sombra = true; this.raiz.add(s); }
+    const gs = this.obs.filter((o) => o.casa).map((o) => new THREE.BoxGeometry(o.hx * 2 + 0.03, o.hy * 2 + (o.hy < 0.06 ? 0.16 : 0.03), o.hz * 2 + 0.03).translate(o.cx, o.cy, o.cz));
+    if (gs.length) { const s = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.FrontSide })); s.castShadow = true; s.userData.sombra = true; this.raiz.add(s); }
     this.fornos = new Map(); this.fila = []; this.trabalho = null; this.mostrar(this.vista || {}); this.cozer();
   }
   grupo(id) { if (!this.salas.has(id)) { const g = new THREE.Group(); g.userData.div = id; this.raiz.add(g); this.salas.set(id, g); } return this.salas.get(id); }
@@ -101,12 +101,13 @@ export class Mundo {
       c(cx, w, e, 0.16, 0, z0, 0); const n = w > 0.9 ? 2 : 1, L = (w - 2 * e) / n;
       for (let i = 0; i < n; i++) { const x = -w / 2 + e + L * (i + 0.5), f = new THREE.Group(); f.position.set(x - (i ? -1 : 1) * L / 2, 0, 0); if (a.aberta) f.rotation.y = (i ? -1 : 1) * 1.1 * (a.o === 'V' ? s : -s) * -1; const dx = (i ? -1 : 1) * L / 2;
         for (const [W, Hh, X, Y] of [[0.045, h - 2 * e, dx - L / 2 + 0.0225, z0 + e], [0.045, h - 2 * e, dx + L / 2 - 0.0225, z0 + e], [L, 0.045, dx, z0 + e], [L, 0.045, dx, z1 - e - 0.045]]) { const b = c(cx, W, Hh, 0.045, X, Y, 0); g.remove(b); f.add(b); }
-        const v = new THREE.Mesh(new THREE.PlaneGeometry(L - 0.08, h - 2 * e - 0.08), vidro()); v.material.side = 2; v.position.set(dx, z0 + h / 2, 0); f.add(v); g.add(f); }
-      if (a.estore) { const lam = []; for (let y = z0 + 0.03; y < z1; y += 0.05) lam.push(new THREE.BoxGeometry(w - 0.06, 0.046, 0.012).translate(0, y, 0)); const b = new THREE.Mesh(mergeGeometries(lam), mat('liso', '#d9d6ce', { rug: 0.6 })); b.position.z = (a.o === 'V' ? -1 : -1) * s * 0.09; b.userData = { coze: true, sala: din.id }; b.castShadow = true; g.add(b); }
-      if (a.estore) this.obs.push(Object.assign(caixa(a.x, (z0 + z1) / 2, a.y, a.o === 'V' ? 0.01 : w / 2, h / 2, a.o === 'V' ? w / 2 : 0.01), { dono: a.id, casa: 1 }));
+        const v = new THREE.Mesh(new THREE.PlaneGeometry(L - 0.08, h - 2 * e - 0.08), vidro()); v.material.side = 2; v.position.set(dx, z0 + h / 2, 0); f.add(v); if (a.quadros) { for (const W of [1]) { const b = c(cx, 0.02, h - 2 * e, 0.03, dx, z0 + e, 0); g.remove(b); f.add(b); } for (const k of [1 / 3, 2 / 3]) { const b = c(cx, L, 0.02, 0.03, dx, z0 + e + (h - 2 * e) * k, 0); g.remove(b); f.add(b); } } g.add(f); }
+      if (a.caixa) c(mat('liso', '#eceae4', { rug: 0.6 }), w + 0.3, Math.min(0.5, (din.pd || 2.6) - z1), 0.14, 0, z1, s * 0.115);
+      if (a.estore) { const lam = []; const y0 = z1 - h * (a.estoreAte ?? 1); for (let y = Math.max(z0 + 0.03, y0); y < z1; y += 0.05) lam.push(new THREE.BoxGeometry(w - 0.06, 0.046, 0.012).translate(0, y, 0)); const b = new THREE.Mesh(mergeGeometries(lam), mat('liso', '#d9d6ce', { rug: 0.6 })); b.position.z = (a.o === 'V' ? -1 : -1) * s * 0.09; b.userData = { coze: true, sala: din.id, deixa: 0.14 }; b.castShadow = b.receiveShadow = true; g.add(b); }
+      if (a.estore) this.obs.push(Object.assign(caixa(a.x, z1 - h * (a.estoreAte ?? 1) / 2, a.y, a.o === 'V' ? 0.01 : w / 2, h * (a.estoreAte ?? 1) / 2, a.o === 'V' ? w / 2 : 0.01), { dono: a.id, casa: 1 }));
     } else if (a.tipo === 'porta') {
       const f = new THREE.Group(); f.position.set(-w / 2 + e, 0, 0); const L = w - 2 * e, b = c(cx, L, h - e, 0.04, L / 2, 0, 0); g.remove(b); f.add(b); const pq = mat('liso', '#c9b27a', { met: 1, rug: 0.3 });
-      for (const k of [-1, 1]) { const m = c(pq, 0.12, 0.018, 0.018, L - 0.1, 1.0, k * 0.05), t = c(pq, 0.035, 0.16, 0.008, L - 0.055, 0.93, k * 0.023); g.remove(m, t); f.add(m, t); for (const [Y, H2] of [[0.15, 0.7], [1.05, 0.82]]) { const t2 = c(cx, L - 0.26, H2, 0.012, L / 2, Y, k * 0.022); g.remove(t2); f.add(t2); } }
+      for (const k of [-1, 1]) { const m = c(pq, 0.12, 0.018, 0.018, L - 0.1, 1.0, k * 0.05), t = c(pq, 0.035, 0.16, 0.008, L - 0.055, 0.93, k * 0.023); g.remove(m, t); f.add(m, t); for (const [Y, H2] of a.lisa ? [] : [[0.15, 0.7], [1.05, 0.82]]) { const t2 = c(cx, L - 0.26, H2, 0.012, L / 2, Y, k * 0.022); g.remove(t2); f.add(t2); } }
       if (a.aberta) f.rotation.y = (a.inverte ? -1 : 1) * 1.45; g.add(f);
       if (!a.aberta) this.obs.push(Object.assign(caixa(a.x, h / 2, a.y, a.o === 'V' ? 0.012 : w / 2, h / 2, a.o === 'V' ? w / 2 : 0.012), { dono: a.id, casa: 1 }));
     }
@@ -136,9 +137,9 @@ export class Mundo {
   prepara(piso) {
     const M = this.M, l = [], na = this.nAndar(piso); let N = 0;
     this.raiz.traverse((o) => { if (o.isMesh && o.userData.coze && this.nAndar(M.divisoes[this.iSala.get(o.userData.sala)]?.piso) === na) { l.push([o, N]); N += o.geometry.attributes.position.count; } });
-    const p = new Float32Array(N * 3), n = new Float32Array(N * 3), area = new Float32Array(N), rho = new Float32Array(N), sala = new Uint16Array(N), rua = new Uint8Array(N), andar = new Uint8Array(N), v = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+    const p = new Float32Array(N * 3), n = new Float32Array(N * 3), area = new Float32Array(N), rho = new Float32Array(N), sala = new Uint16Array(N), rua = new Float32Array(N), andar = new Uint8Array(N), v = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
     for (const [o, b] of l) {
-      const P = o.geometry.attributes.position, Q = o.geometry.attributes.normal, nm = new THREE.Matrix3().getNormalMatrix(o.matrixWorld), s = this.iSala.get(o.userData.sala) ?? M.divisoes.length, ex = M.divisoes[s]?.ext ? 1 : 0, r = o.material.userData.rho ?? 0.6;
+      const P = o.geometry.attributes.position, Q = o.geometry.attributes.normal, nm = new THREE.Matrix3().getNormalMatrix(o.matrixWorld), s = this.iSala.get(o.userData.sala) ?? M.divisoes.length, ex = o.userData.deixa || (M.divisoes[s]?.ext ? 1 : 0), r = o.material.userData.rho ?? 0.6;
       for (let i = 0; i < P.count; i++) { const k = (b + i) * 3; v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).toArray(p, k); v.fromBufferAttribute(Q, i).applyMatrix3(nm).normalize().toArray(n, k); rho[b + i] = r; sala[b + i] = s; rua[b + i] = ex; andar[b + i] = this.nAndar(M.divisoes[s]?.piso); }
       const I = o.geometry.index.array; for (let i = 0; i < I.length; i += 3) { A.fromArray(p, (b + I[i]) * 3); B.fromArray(p, (b + I[i + 1]) * 3); C.fromArray(p, (b + I[i + 2]) * 3); const a = B.sub(A).cross(C.sub(A)).length() / 6; for (let k = 0; k < 3; k++) area[b + I[i + k]] += a; }
     }
@@ -167,7 +168,7 @@ export class Mundo {
     return null;
   }
   janela(a) {
-    const [p, q] = sim.lados(this.M, a), A = p && !p.ext, B = q && !q.ext; if (A === B || (!A && !B)) return null; const s = B ? 1 : -1, v = a.o === 'V', [z0, z1] = zAb(a), f = [];
+    const [p, q] = sim.lados(this.M, a), A = p && !p.ext, B = q && !q.ext; if (A === B || (!A && !B)) return null; const s = B ? 1 : -1, v = a.o === 'V', [z0, zt] = zAb(a), z1 = a.estore && (a.estoreAte ?? 1) < 0.97 ? zt - (zt - z0) * a.estoreAte : zt, f = [];
     for (const i of [-1, 0, 1]) for (const j of [-1, 1]) f.push({ x: a.x + (v ? s * 0.07 : i * a.larg * 0.32), y: (z0 + z1) / 2 + j * (z1 - z0) / 4, z: a.y + (v ? i * a.larg * 0.32 : s * 0.07), f: 1 / 6, n: v ? [s, 0, 0] : [0, 0, s] }); return f;
   }
   /** Soma a luz de tudo o que está aceso agora. t = segundos, para os efeitos. */
@@ -179,13 +180,13 @@ export class Mundo {
       else if ((a.tipo === 'tv' || a.tipo === 'monitor') && a.on !== false) { const lm = (a.tipo === 'tv' ? 260 : 90) * (a.larg ? (a.larg / (a.tipo === 'tv' ? 1.24 : 0.6)) ** 2 : 1); pesos.set(a.id, a.tipo === 'tv' ? [lm * 0.95, lm, lm * 1.25].map((x, k) => x * (0.8 + 0.2 * Math.sin(t * 0.7 + k))) : [lm * 0.7, lm * 0.9, lm * 1.35]); }
     });
     const so = sim.sol(S.dia, S.min / 60, M.lat), nu = M.rua.nuvens ?? 0.3, alt = Math.max(0, Math.sin(so.alt)), crep = Math.max(0, Math.min(1, (so.alt + 0.1) / 0.2)), ceu = (20000 * alt + 500 * crep) * (1 - 0.3 * nu) + 0.4;
-    const cc = so.alt > 0.15 ? [0.86, 0.97, 1.15] : [0.9, 0.95, 1.2];
-    for (const a of M.aberturas) { const k = 'j:' + a.id; if (Fs.some((F) => F.luzes.has(k))) { const lm = ceu * 0.5 * a.larg * (zAb(a)[1] - zAb(a)[0]) * 0.7 * (a.estore ? 0.02 : 1); pesos.set(k, cc.map((x) => x * lm)); } }
+    const cc = so.alt > 0.15 ? [0.93, 0.99, 1.08] : [0.9, 0.95, 1.2];
+    for (const a of M.aberturas) { const k = 'j:' + a.id; if (Fs.some((F) => F.luzes.has(k))) { const lm = ceu * 0.5 * a.larg * (zAb(a)[1] - zAb(a)[0]) * 0.7 * (a.estore ? 1 - 0.98 * (a.estoreAte ?? 1) : 1); pesos.set(k, cc.map((x) => x * lm)); } }
     const base = this.base = this.vista.div ? 1.3 : Math.max(1.3, Math.min(40, (this.lux || 0) * 0.1)); // visto de cima, um mínimo para se perceberem as divisões às escuras (não conta nos lux)
     for (const F of Fs) { F.extra = (base - 1.3) * 0.897; F.somar(pesos, cc.map((x) => x * ceu * 0.6), base); }
     // olho: adapta-se à luz da divisão (ou da casa) que se está a ver
-    let e = 0, ar = 0; for (const F of Fs) for (let i = 0; i < F.N; i += 7) { const d = M.divisoes[F.sala[i]]; if (!d || (this.vista.div ? d.id !== this.vista.div : (this.vista.piso && d.piso !== this.vista.piso))) continue; if (!this.vista.div && d.ext) continue; const j = i * 3; const q = Math.min(4000, 0.2126 * F.irr[j] + 0.7152 * F.irr[j + 1] + 0.0722 * F.irr[j + 2]) + 0.01; e += F.area[i] * q * q; ar += F.area[i] * q; }
-    this.lux = e / (ar || 1); const alvo = 2.7 / Math.max(this.vista.div ? 16 : 26, this.lux) ** 0.93 * expo; this.escala = brusco ? alvo : this.escala + (alvo - this.escala) * 0.15; const k = this.escala;
+    let e = 0, ar = 0, at = 0; for (const F of Fs) for (let i = 0; i < F.N; i += 7) { const d = M.divisoes[F.sala[i]]; if (!d || (this.vista.div ? d.id !== this.vista.div : (this.vista.piso && d.piso !== this.vista.piso))) continue; if (!this.vista.div && d.ext) continue; const j = i * 3; const q = Math.min(4000, 0.2126 * F.irr[j] + 0.7152 * F.irr[j + 1] + 0.0722 * F.irr[j + 2]) + 0.01; e += F.area[i] * q * q; ar += F.area[i] * q; at += F.area[i]; }
+    this.lux = this.vista.div ? Math.sqrt(e / (at || 1)) : e / (ar || 1); /* dentro, os cantos escuros contam mais */ const alvo = 2.7 / Math.max(this.vista.div ? 16 : 26, this.lux) ** 0.93 * expo; this.escala = brusco ? alvo : this.escala + (alvo - this.escala) * 0.15; const k = this.escala;
     for (const F of Fs) { F.esc = k; for (let i = 0; i < F.irr.length; i++) F.irr[i] *= k; for (const [o] of F.malhas) o.geometry.attributes.irr.needsUpdate = true; }
     // sol
     const ds = sim.dirSol(M, so), c = this.centro || { x: 0, y: 0, r: 8 }; this.sol.target.position.set(c.x, 0, c.y); this.sol.position.set(c.x + ds.x * 20, Math.max(0.5, ds.z * 20), c.y + ds.y * 20); const sc = this.sol.shadow.camera; if (sc.right !== c.r) { sc.left = sc.bottom = -c.r; sc.right = sc.top = c.r; sc.near = 1; sc.far = 45; sc.updateProjectionMatrix(); }
