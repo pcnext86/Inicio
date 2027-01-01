@@ -16,6 +16,9 @@ node --test testes/*.mjs
 node constroi.mjs - exe/simulador.html          # página única, sem dados da casa
 cd exe && go test . && GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "-s -w -H windowsgui" -o Simulador-da-Casa-1.0-Windows.exe .
 ```
+Android (depois do `exe/simulador.html` feito): `node android/construir.mjs <build-tools> <android.jar> <bin do JDK> <pasta da chave>`.
+A app abre o `simulador-casa.json` uma vez e fica com ele; a chave da Casa 3D escreve-se na app e fica só no telemóvel.
+
 `node constroi.mjs casa.json saida.html` faz uma página com a casa lá dentro (para o telemóvel): é privada, não a publicar.
 
 ## O que é conta e o que é aproximação

@@ -3,3 +3,7 @@ dist/
 privado/
 *.exe
 simulador-casa.json
+android/saida/
+*.apk
+*.p12
+senha.txt

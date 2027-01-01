@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="pt.sergio.simulador" android:versionCode="1" android:versionName="1.0">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
+  <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <application android:label="Simulador da Casa" android:icon="@mipmap/icone" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:allowBackup="false" android:networkSecurityConfig="@xml/rede" android:hardwareAccelerated="true">
+    <activity android:name=".Casa" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
+        android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden|keyboard|density|fontScale">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><data android:scheme="content" android:mimeType="application/json"/></intent-filter>
+    </activity>
+  </application>
+</manifest>

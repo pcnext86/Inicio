@@ -1,6 +1,6 @@
 
-// Copiar o estado da casa real para o simulador. Só existe quando a página é servida pelo .exe, e só lê.
-window.REAL = location.protocol === 'http:' && location.hostname === '127.0.0.1';
+// Copiar o estado da casa real para o simulador. Só existe quando a página é servida pelo .exe ou pela app Android, e só lê.
+window.REAL = !!window.APP || location.protocol === 'http:' && location.hostname === '127.0.0.1';
 /** j = resposta da Casa 3D (?lista=1). Muda só o modelo simulado; devolve quantos valores copiou. */
 window.aplicaReal = function (M, S, j, sim) {
   let n = 0; const luz = j.luzes || {}, marcas = new Map();

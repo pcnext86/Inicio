@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+  <!-- só a Casa 3D, dentro da rede de casa, pode ser lida sem cifra -->
+  <base-config cleartextTrafficPermitted="false"/>
+  <domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">192.168.1.104</domain></domain-config>
+</network-security-config>
