@@ -204,7 +204,7 @@ export class Mundo {
   }
   nAndar(p) { return 1 + this.M.pisos.findIndex((q) => q.id === p); }
   *coze(piso) {
-    const M = this.M, F = this.novo = this.prepara(piso); yield;
+    const M = this.M, F = this.novo = this.prepara(piso); F.custo = 0; this.gaveta?.liga(F); yield;
     for (const a of M.aparelhos) { if (this.nAndar(a.piso) !== F.na) continue; const fs = this.fontes(a); if (!fs) continue; for (const [id, f] of fs) { F.acender(id, f, a.id, this.nAndar(a.piso)); yield; } }
     for (const d of M.divisoes) if (d.luzCima && this.nAndar(d.piso) === F.na) { const q = d.luzCima, f = []; for (const i of [-1, 0, 1]) for (const j of [-1, 1]) f.push({ x: d.x + q.x + i * q.larg / 3, y: (d.pd || 2.6) - 0.06, z: d.y + q.y + j * q.comp / 4, f: 1 / 6, n: [0, -1, 0] }); F.acender('j:cima-' + d.id, f, null, this.nAndar(d.piso)); yield; }
     for (const a of M.aberturas) if (this.nAndar(a.piso) === F.na && (a.tipo === 'janela' || (a.tipo === 'porta' && (a.aberta || a.vidro != null)))) { const f = this.janela(a); if (f) { F.acender('j:' + a.id, f, a.id, this.nAndar(a.piso)); yield; } }
@@ -212,10 +212,10 @@ export class Mundo {
   }
   /** Avança o cálculo durante `ms`; true quando acabou de haver luz nova. */
   trabalha(ms = 12) {
-    if (!this.trabalho) { if (!this.fila.length) return false; const v = this.pisoVisto(), i = Math.max(0, this.fila.indexOf(v)); this.atual = this.fila.splice(i, 1)[0]; this.trabalho = this.coze(this.atual); }
+    if (!this.trabalho) { if (!this.fila.length) return false; const v = this.pisoVisto(), i = Math.max(0, this.fila.indexOf(v)); if (this.gaveta && !this.gaveta.tem(this.nAndar(this.fila[i]))) return false; this.atual = this.fila.splice(i, 1)[0]; this.trabalho = this.coze(this.atual); }
     const t = performance.now(); while (performance.now() - t < ms) if (this.trabalho.next().done) { this.trabalho = null; break; }
-    if (this.trabalho) return false;
-    const F = this.novo; this.fornos.set(F.na, F); this.atual = null; for (const [o, b] of F.malhas) { const c = o.geometry.attributes.position.count, a = new THREE.BufferAttribute(F.irr.subarray(b * 3, (b + c) * 3), 3); a.setUsage(THREE.DynamicDrawUsage); o.geometry.setAttribute('irr', a); }
+    this.novo.custo += performance.now() - t; if (this.trabalho) return false;
+    const F = this.novo; this.gaveta?.guarda(F); this.fornos.set(F.na, F); this.atual = null; for (const [o, b] of F.malhas) { const c = o.geometry.attributes.position.count, a = new THREE.BufferAttribute(F.irr.subarray(b * 3, (b + c) * 3), 3); a.setUsage(THREE.DynamicDrawUsage); o.geometry.setAttribute('irr', a); }
     return true;
   }
   fontes(a) {

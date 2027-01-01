@@ -1,7 +1,7 @@
 // Materiais feitos em código (sem ficheiros de fora). A cada um junta-se a luz calculada em luz.js.
 import * as THREE from 'three';
 const sorte = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-const tela = (n, f) => { const c = document.createElement('canvas'); c.width = c.height = n; f(c.getContext('2d'), n, sorte(n * 7 + 13)); return c; };
+const tela = (n, f) => { const c = document.createElement('canvas'); c.width = c.height = n; f(c.getContext('2d', { willReadFrequently: true }), n, sorte(n * 7 + 13)); return c; };
 const cinza = (v, a = 1) => `rgba(${v},${v},${v},${a})`;
 // Cada padrão é cinzento à volta do branco: a cor vem do material. [lado em metros, desenho, relevo]
 const PADROES = {
@@ -45,8 +45,8 @@ const txt = new Map();
 function texturas(nome) {
   if (txt.has(nome)) return txt.get(nome); const d = PADROES[nome]; if (!d) return null;
   const c = tela(512, d[1]), map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
-  const g = c.getContext('2d').getImageData(0, 0, 512, 512).data, o = new Uint8Array(512 * 512 * 4), L = (x, y) => g[4 * ((y & 511) * 512 + (x & 511)) + 1] / 255;
-  for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { const i = 4 * (y * 512 + x), a = (L(x - 1, y) - L(x + 1, y)) * d[2] * 2, b = (L(x, y + 1) - L(x, y - 1)) * d[2] * -2, l = Math.hypot(a, b, 1); o[i] = 127.5 + 127.5 * a / l; o[i + 1] = 127.5 + 127.5 * b / l; o[i + 2] = 127.5 + 127.5 / l; o[i + 3] = 255; }
+  const g = c.getContext('2d').getImageData(0, 0, 512, 512).data, o = new Uint8Array(512 * 512 * 4), k = d[2] * 2 / 255;
+  for (let y = 0; y < 512; y++) { const q = y * 2048 + 1, cima = (y + 1 & 511) * 2048 + 1, baixo = (y - 1 & 511) * 2048 + 1; for (let x = 0; x < 512; x++) { const i = q - 1 + 4 * x, a = (g[q + 4 * (x - 1 & 511)] - g[q + 4 * (x + 1 & 511)]) * k, b = (g[baixo + 4 * x] - g[cima + 4 * x]) * k, l = Math.sqrt(a * a + b * b + 1); o[i] = 127.5 + 127.5 * a / l; o[i + 1] = 127.5 + 127.5 * b / l; o[i + 2] = 127.5 + 127.5 / l; o[i + 3] = 255; } }
   const nor = new THREE.DataTexture(o, 512, 512);
   for (const t of [map, nor]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / d[0], 1 / d[0]); t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; }
   const r = { map, nor }; txt.set(nome, r); return r;
