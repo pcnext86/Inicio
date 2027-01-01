@@ -1,5 +1,6 @@
 // Simulador da Casa para Windows: mostra a página numa janela própria.
-// Só lê: o único pedido que faz à casa é um GET à Casa 3D, quando se carrega em «Copiar o estado real da casa».
+// O programa só lê: o único pedido que faz à casa é um GET à Casa 3D, quando se carrega em «Copiar o estado real da casa».
+// As «Luzes reais» são da página (src/ha.js): fala diretamente com o Home Assistant, com a conta de quem lá entrou.
 // Nunca traz chaves. A casa vem de um ficheiro do próprio computador ou, numa construção privada, já dentro da página.
 // Com -rede não abre janela: mostra a página a qualquer browser da rede de casa (porta 47317), sem acesso ao estado real.
 //
@@ -106,7 +107,7 @@ func rotas(url string) http.Handler {
 	m.HandleFunc("GET /ola", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "simulador-da-casa") })
 	m.HandleFunc("GET /real", real(url))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if s := r.Header.Get("Sec-Fetch-Site"); r.Host != morada || s == "cross-site" || s == "same-site" {
+		if s := r.Header.Get("Sec-Fetch-Site"); r.Host != morada || (s == "cross-site" || s == "same-site") && !(r.URL.Path == "/" && r.Header.Get("Sec-Fetch-Mode") == "navigate" && r.Header.Get("Sec-Fetch-Dest") == "document") {
 			http.Error(w, "não", http.StatusForbidden)
 			return
 		}

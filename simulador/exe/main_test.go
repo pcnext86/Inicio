@@ -89,3 +89,23 @@ func TestNaRede(t *testing.T) {
 		}
 	}
 }
+
+func TestRegressoDoHomeAssistant(t *testing.T) {
+	h := rotas("")
+	vem := func(c, modo, dest string) int {
+		r := httptest.NewRequest("GET", c, nil)
+		r.Host = morada
+		r.Header.Set("Sec-Fetch-Site", "cross-site")
+		r.Header.Set("Sec-Fetch-Mode", modo)
+		r.Header.Set("Sec-Fetch-Dest", dest)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+	if c := vem("/?code=x&state=y", "navigate", "document"); c != 200 {
+		t.Fatal("o regresso da entrada devia abrir:", c)
+	}
+	if vem("/real", "navigate", "document") != 403 || vem("/", "cors", "empty") != 403 || vem("/", "navigate", "iframe") != 403 {
+		t.Fatal("outro site não pode ler")
+	}
+}

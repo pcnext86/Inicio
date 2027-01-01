@@ -17,7 +17,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 
-/** Mostra a página do simulador. Só lê a casa (GET à Casa 3D, quando se pede); nunca manda ordens. */
+/** Mostra a página do simulador. A app só lê a casa (GET à Casa 3D, quando se pede). As «Luzes reais» são da página (src/ha.js), depois de se entrar no Home Assistant. */
 public class Casa extends Activity {
     static final String SITIO = "https://simulador.invalid/", CASA3D = "http://192.168.1.104:6082/api/casa3d?lista=1";
     static final int LIMITE = 8 << 20;
@@ -25,6 +25,7 @@ public class Casa extends Activity {
     private ValueCallback<Uri[]> escolha;
     private byte[] porGuardar;
     private String pendente;
+    private volatile String ha = "";
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -33,15 +34,17 @@ public class Casa extends Activity {
         setContentView(w);
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(true); s.setTextZoom(100);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW); // o Home Assistant da casa fala http; qualquer outra morada recebe 404 em baixo
+        ha = getPreferences(MODE_PRIVATE).getString("ha", "");
         w.addJavascriptInterface(new App(), "APP");
         w.setWebViewClient(new WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !r.getUrl().toString().equals(SITIO); }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { String u = r.getUrl().toString(); return !(u.equals(SITIO) || u.startsWith(SITIO + "?") || doHA(r.getUrl())); }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 String u = r.getUrl().toString();
                 try {
-                    if (u.equals(SITIO)) return resposta("text/html", 200, getAssets().open("simulador.html"));
+                    if (u.equals(SITIO) || u.startsWith(SITIO + "?")) return resposta("text/html", 200, getAssets().open("simulador.html"));
                     if (u.equals(SITIO + "real") && "GET".equals(r.getMethod())) return real();
-                    if (u.startsWith("blob:") || u.startsWith("data:")) return null;
+                    if (doHA(r.getUrl()) || u.startsWith("blob:") || u.startsWith("data:")) return null;
                 } catch (IOException e) { return erro("Não consegui abrir."); }
                 return resposta("text/plain", 404, new ByteArrayInputStream(new byte[0]));
             }
@@ -58,6 +61,9 @@ public class Casa extends Activity {
         recebe(getIntent());
         w.loadUrl(SITIO);
     }
+
+    /** A morada do Home Assistant que a pessoa escreveu: a única, além da própria página, que se pode abrir. */
+    private boolean doHA(Uri u) { return !ha.isEmpty() && ha.equals(u.getScheme() + "://" + u.getEncodedAuthority()); }
 
     static WebResourceResponse resposta(String tipo, int n, InputStream i) {
         return new WebResourceResponse(tipo, "utf-8", n, n == 200 ? "OK" : "Erro", Collections.singletonMap("Cache-Control", "no-store"), i);
@@ -101,11 +107,12 @@ public class Casa extends Activity {
             porGuardar = null;
         }
     }
-    @Override public void onBackPressed() { w.evaluateJavascript("!!(window.SIM&&SIM.voltar())", v -> { if (!"true".equals(v)) moveTaskToBack(true); }); }
+    @Override public void onBackPressed() { if (w.getUrl() != null && !w.getUrl().startsWith(SITIO)) { w.loadUrl(SITIO); return; } w.evaluateJavascript("!!(window.SIM&&SIM.voltar())", v -> { if (!"true".equals(v)) moveTaskToBack(true); }); }
     @Override protected void onPause() { super.onPause(); w.onPause(); }
     @Override protected void onResume() { super.onResume(); w.onResume(); }
 
     class App {
+        @JavascriptInterface public void casaHA(String base) { Uri u = Uri.parse(base); if (!"http".equals(u.getScheme()) && !"https".equals(u.getScheme())) return; ha = u.getScheme() + "://" + u.getEncodedAuthority(); getPreferences(MODE_PRIVATE).edit().putString("ha", ha).apply(); }
         @JavascriptInterface public String pendente() { synchronized (Casa.this) { String t = pendente; pendente = null; return t; } }
         @JavascriptInterface public void guarda(String nome, String b64) {
             byte[] b = Base64.decode(b64, Base64.DEFAULT);
