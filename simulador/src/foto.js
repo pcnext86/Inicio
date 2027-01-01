@@ -29,7 +29,7 @@ export class Foto {
       if (!sim.LUZES.has(a.tipo) || !sim.acesa(M, a) || !w.itens.get(a.id)?.visible) return; let fs = w.fontes(a); const dif = a.tipo === 'fita' && a.modo !== 'branco' && a.efeito; if (fs.length > 1 && !dif) fs = [[a.id, fs.flatMap(([, f]) => f)]]; const n = fs.length; // menos luzes = menos grão
       fs.forEach(([, f], g) => {
         const c = olho(a, sim.corDe(a, t, i * 0.37 + g * 0.22)), y = Math.max(0.05, 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]), q = a.modo === 'cor' || a.efeito, lm = (a.lm || 800) * (a.brilho ?? 100) / 100 * (q ? 0.55 : 1 / y) * k / n, cor = new THREE.Color().setRGB(...c);
-        const cx = f.reduce((s, p) => s + p.x, 0) / f.length, cy = f.reduce((s, p) => s + p.y, 0) / f.length, cz = f.reduce((s, p) => s + p.z, 0) / f.length;
+        const q3 = w.desvio(a.piso), cx = q3[0] + f.reduce((s, p) => s + p.x, 0) / f.length, cy = q3[1] + f.reduce((s, p) => s + p.y, 0) / f.length, cz = q3[2] + f.reduce((s, p) => s + p.z, 0) / f.length;
         if (a.tipo === 'fita' || a.feitio === 'plafon') { const L = a.tipo === 'fita' ? (a.comp || 2) / n : 0.24, A = a.tipo === 'fita' ? 0.02 : 0.24, v = a.sentido === 'v', N = f[0].n, l = new THREE.RectAreaLight(cor, lm / (L * A * Math.PI), v ? A : L, v ? L : A); l.position.set(cx + N[0] * 0.01, cy + N[1] * 0.01, cz + N[2] * 0.01); l.lookAt(cx + N[0], cy + N[1], cz + N[2]); C.add(l); }
         else { const l = new THREE.PointLight(cor, lm / (4 * Math.PI), 0, 2); l.position.set(cx, cy, cz); C.add(l); }
       });

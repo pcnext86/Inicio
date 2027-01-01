@@ -52,11 +52,11 @@ export function lugar(M, a) {
 
 export class Mundo {
   constructor(renderer, cena) {
-    Object.assign(this, { renderer, cena }); this.raiz = new THREE.Group(); cena.add(this.raiz); this.itens = new Map(); this.salas = new Map(); this.escala = 0.01; this.quente = 0; this.vez = 0;
+    Object.assign(this, { renderer, cena }); cena.background = new THREE.Color('#9fb2c8'); this.andares = new Map(); this.raiz = new THREE.Group(); cena.add(this.raiz); this.itens = new Map(); this.salas = new Map(); this.escala = 0.01; this.quente = 0; this.vez = 0;
     this.sol = new THREE.DirectionalLight('#fff3df', 0); this.sol.castShadow = true; this.sol.shadow.mapSize.set(2048, 2048); this.sol.shadow.bias = -0.0004; this.sol.shadow.normalBias = 0.02; cena.add(this.sol, this.sol.target);
     this.pm = new THREE.PMREMGenerator(renderer); this.rt = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType }); this.cubo = new THREE.CubeCamera(0.03, 30, this.rt); cena.add(this.cubo);
   }
-  limpa() { this.raiz.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && !o.material.userData.partilhado && o.material.isMeshBasicMaterial) o.material.dispose(); }); this.raiz.clear(); this.itens.clear(); this.salas.clear(); }
+  limpa() { this.raiz.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && !o.material.userData.partilhado && o.material.isMeshBasicMaterial) o.material.dispose(); }); this.raiz.clear(); this.andares = new Map(); this.itens.clear(); this.salas.clear(); }
 
   construir(M) {
     this.limpa(); this.M = M; this.obs = []; this.iSala = new Map(M.divisoes.map((d, i) => [d.id, i])); const passo = this.passo = M.divisoes.length > 8 ? 0.18 : M.divisoes.length > 1 ? 0.15 : 0.1;
@@ -64,8 +64,8 @@ export class Mundo {
     for (const a of M.aberturas) this.abertura(a);
     for (const m of M.moveis) this.poe(m, 'movel'); for (const a of M.aparelhos) this.poe(a, 'aparelho');
     // só para as sombras do sol: paredes e tetos que a câmara não vê
-    const gs = this.obs.filter((o) => o.casa).map((o) => new THREE.BoxGeometry(o.hx * 2 + 0.03, o.hy * 2 + (o.hy < 0.06 ? 0.16 : 0.03), o.hz * 2 + 0.03).translate(o.cx, o.cy, o.cz));
-    if (gs.length) { const s = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.FrontSide })); s.castShadow = true; s.userData.sombra = true; this.raiz.add(s); }
+    for (const p of M.pisos) { const ds = new Set(M.divisoes.filter((d) => d.piso === p.id).map((d) => d.id)), as = new Set(M.aberturas.filter((x) => x.piso === p.id).map((x) => x.id)), gs = this.obs.filter((o) => o.casa && (o.sala ? ds.has(o.sala) : as.has(o.dono))).map((o) => new THREE.BoxGeometry(o.hx * 2 + 0.03, o.hy * 2 + (o.hy < 0.06 ? 0.16 : 0.03), o.hz * 2 + 0.03).translate(o.cx, o.cy, o.cz));
+      if (gs.length) { const s = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.FrontSide })); s.castShadow = true; s.userData.sombra = true; this.andar(p.id).add(s); } }
     this.fornos = new Map(); this.fila = []; this.trabalho = null; this.mostrar(this.vista || {}); this.cozer();
   }
   /** Refaz só uma divisão (acabamentos, móveis, aparelhos). A luz fica provisória até o piso voltar a ser calculado. */
@@ -77,7 +77,11 @@ export class Mundo {
     this.media = n ? [id, md.map((v) => v / n)] : null;
     this.mostrar(this.vista); this.cozer([d.piso]);
   }
-  grupo(id) { if (!this.salas.has(id)) { const g = new THREE.Group(); g.userData.div = id; this.raiz.add(g); this.salas.set(id, g); } return this.salas.get(id); }
+  /** Cada piso está no seu grupo, sempre desenhado a partir do chão dele. Na vista da casa toda os grupos vão para o sítio verdadeiro, com um afastamento a mais entre pisos. */
+  andar(piso) { let g = this.andares.get(piso); if (!g) { this.andares.set(piso, g = new THREE.Group()); const d = this.desvio(piso); g.position.set(...d); g.userData.piso = piso; this.raiz.add(g); } return g; }
+  desvio(piso) { const t = this.vista?.toda, i = this.M.pisos.findIndex((p) => p.id === piso), p = this.M.pisos[i]; return t && p ? [p.dx || 0, (p.cota || 0) + i * (t.afasta || 0), p.dy || 0] : [0, 0, 0]; }
+  arruma() { for (const [p, g] of this.andares) { g.position.set(...this.desvio(p)); g.visible = !this.vista?.toda?.sem?.includes(p); } this.raiz.updateMatrixWorld(true); }
+  grupo(id) { if (!this.salas.has(id)) { const g = new THREE.Group(); g.userData.div = id; this.andar(this.M.divisoes.find((d) => d.id === id)?.piso).add(g); this.salas.set(id, g); } return this.salas.get(id); }
   malha(g, geo, m, sala, extra = {}) { const me = new THREE.Mesh(geo, m); me.receiveShadow = true; Object.assign(me.userData, { coze: true, sala, ...extra }); g.add(me); return me; }
   sala(d, passo) {
     const M = this.M, g = this.grupo(d.id), r = rect(M, d), H = d.pd || 2.6, w = r.x1 - r.x0, h = r.y1 - r.y0, mx = d.mat || {};
@@ -141,18 +145,18 @@ export class Mundo {
       if (a.caixa) c(mat('liso', '#eceae4', { rug: 0.6 }), w + 0.3, Math.min(0.5, (din.pd || 2.6) - z1), 0.14, 0, z1, s * 0.115);
       if (!a.aberta && (zv ?? 1) > 0.05) { const hh = zv == null ? h : zv; this.obs.push(Object.assign(caixa(a.x, hh / 2, a.y, a.o === 'V' ? 0.012 : w / 2, hh / 2, a.o === 'V' ? w / 2 : 0.012), { dono: a.id, casa: 1 })); }
     }
-    g.position.set(a.x, 0, a.y); g.rotation.y = rot; g.userData = { id: a.id, tipo: 'abertura', divs: [p?.id, q?.id].filter(Boolean), rua }; this.raiz.add(g); this.itens.set(a.id, g);
+    g.position.set(a.x, 0, a.y); g.rotation.y = rot; g.userData = { id: a.id, tipo: 'abertura', divs: [p?.id, q?.id].filter(Boolean), rua }; this.andar(a.piso).add(g); this.itens.set(a.id, g);
   }
   poe(x, classe) {
     const velho = this.itens.get(x.id); if (velho) { velho.removeFromParent(); this.obs = this.obs.filter((o) => o.dono !== x.id); }
     const g = classe === 'movel' ? movel(x) : aparelho(x), L = classe === 'movel' ? [x.x, (x.z || 0) + (this.M.divisoes.find((q) => q.id === x.div)?.sobe || 0), x.y, x.rot || 0] : lugar(this.M, x);
     g.position.set(L[0], L[1], L[2]); g.rotation.y = -L[3] * GR; g.userData.id = x.id; g.userData.tipo = classe; g.userData.divs = [x.div];
     for (const [cx, cy, cz, hx, hy, hz, r] of g.userData.occ) { const c = Math.cos(L[3] * GR), s = Math.sin(L[3] * GR); this.obs.push(caixa(L[0] + cx * c - cz * s, L[1] + cy, L[2] + cx * s + cz * c, hx, hy, hz, r - L[3] * GR, x.id)); }
-    g.traverse((o) => { if (o.isMesh) o.userData.sala = x.div; }); this.raiz.add(g); this.itens.set(x.id, g); return g;
+    g.traverse((o) => { if (o.isMesh) o.userData.sala = x.div; }); this.andar(this.M.divisoes.find((q) => q.id === x.div)?.piso ?? x.piso).add(g); this.itens.set(x.id, g); return g;
   }
   /** vista = {piso, div} ; teto = ver o teto (dentro da divisão) */
   mostrar(v) {
-    this.vista = v; const M = this.M, piso = v.div ? M.divisoes.find((d) => d.id === v.div)?.piso : v.piso;
+    this.vista = v; this.arruma(); const M = this.M, piso = v.div ? M.divisoes.find((d) => d.id === v.div)?.piso : v.piso;
     const vistas = new Set([v.div]); // de dentro vê-se também o que está para lá das passagens e das portas abertas
     if (v.div && this.dentro) for (let n = 0; n < 3; n++) for (const a of M.aberturas) if (a.piso === piso && (a.tipo === 'vao' || a.aberta)) { const [p, q] = sim.lados(M, a); if (p && q && (vistas.has(p.id) || vistas.has(q.id))) vistas.add(p.id).add(q.id); }
     this.vistas = this.dentro ? vistas : null; const ve = (ids) => v.div ? ids.some((i) => vistas.has(i)) : ids.some((i) => { const d = M.divisoes.find((q) => q.id === i); return d && (!piso || d.piso === piso); });
@@ -160,21 +164,21 @@ export class Mundo {
   }
   /** Cada piso tem a sua luz: mexer num não obriga a refazer os outros. O piso à vista vai primeiro. */
   cozer(pisos) {
-    if (this.fornos?.size) this.provisorio();
+    this.provisorio();
     const t = this.M.pisos.map((p) => p.id), q = pisos || t; this.trabalho = null; this.fila = [...new Set([...this.fila, ...(this.atual ? [this.atual] : []), ...q])].filter((p) => t.includes(p)); this.atual = null; this.raiz.updateMatrixWorld(true);
   }
   /** O que acabou de ser feito ainda não tem luz calculada: fica com a média da sua divisão, para não aparecer a preto. */
   provisorio() {
     const falta = [], md = new Map(this.media ? [this.media] : []), soma = new Map(); this.media = null; this.raiz.traverse((o) => { if (o.isMesh && o.userData.coze && !o.geometry.attributes.irr) falta.push(o); }); if (!falta.length) return; const q = new Set(falta.map((o) => o.userData.sala));
     this.raiz.traverse((o) => { const a = o.geometry?.attributes.irr, k = o.userData.sala; if (!a || !q.has(k) || md.has(k)) return; const s = soma.get(k) || [0, 0, 0, 0]; for (let i = 0; i < a.count; i += 7) { s[0] += a.getX(i); s[1] += a.getY(i); s[2] += a.getZ(i); s[3]++; } soma.set(k, s); }); for (const [k, s] of soma) md.set(k, s.slice(0, 3).map((v) => v / s[3]));
-    for (const o of falta) { const n = o.geometry.attributes.position.count, a = new Float32Array(n * 3), c = md.get(o.userData.sala) || [0.5, 0.5, 0.5]; for (let i = 0; i < n; i++) a.set(c, i * 3); o.geometry.setAttribute('irr', new THREE.BufferAttribute(a, 3)); }
+    for (const o of falta) { const n = o.geometry.attributes.position.count, a = new Float32Array(n * 3), c = md.get(o.userData.sala) || [1.5, 1.5, 1.55]; for (let i = 0; i < n; i++) a.set(c, i * 3); o.geometry.setAttribute('irr', new THREE.BufferAttribute(a, 3)); }
   }
   pisoVisto() { return this.vista.div ? this.M.divisoes.find((d) => d.id === this.vista.div)?.piso : this.vista.piso; }
   get pronto() { const v = this.pisoVisto(), falta = (p) => this.fila.includes(p) || this.atual === p; return !!this.fornos?.size && (v ? !falta(v) : !this.fila.length && !this.atual); }
   get temLuz() { const v = this.pisoVisto(), t = this.fornos; return !!t?.size && (v ? t.has(this.nAndar(v)) : true); }
   get forno() { return this.fornos?.size ? this.fornos : null; }
   prepara(piso) {
-    const M = this.M, l = [], na = this.nAndar(piso); let N = 0;
+    const M = this.M, l = [], na = this.nAndar(piso); let N = 0; for (const g of this.andares.values()) g.position.set(0, 0, 0); this.raiz.updateMatrixWorld(true); // as contas da luz fazem-se com cada piso no seu chão
     this.raiz.traverse((o) => { if (o.isMesh && o.userData.coze && this.nAndar(M.divisoes[this.iSala.get(o.userData.sala)]?.piso) === na) { l.push([o, N]); N += o.geometry.attributes.position.count; } });
     const p = new Float32Array(N * 3), n = new Float32Array(N * 3), area = new Float32Array(N), rho = new Float32Array(N), sala = new Uint16Array(N), rua = new Float32Array(N), andar = new Uint8Array(N), v = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
     for (const [o, b] of l) {
@@ -182,7 +186,7 @@ export class Mundo {
       for (let i = 0; i < P.count; i++) { const k = (b + i) * 3; v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).toArray(p, k); v.fromBufferAttribute(Q, i).applyMatrix3(nm).normalize().toArray(n, k); rho[b + i] = r; sala[b + i] = s; rua[b + i] = ex; andar[b + i] = this.nAndar(M.divisoes[s]?.piso); }
       const I = o.geometry.index.array; for (let i = 0; i < I.length; i += 3) { A.fromArray(p, (b + I[i]) * 3); B.fromArray(p, (b + I[i + 1]) * 3); C.fromArray(p, (b + I[i + 2]) * 3); const a = B.sub(A).cross(C.sub(A)).length() / 6; for (let k = 0; k < 3; k++) area[b + I[i + k]] += a; }
     }
-    const F = new Forno({ p, n, area, rho, sala, rua, andar }, this.obs, M.divisoes.length + 1); F.malhas = l; F.na = na; F.passagens = M.aberturas.filter((a) => a.tipo === 'vao' || (a.tipo === 'porta' && a.aberta)).map((a) => [a, sim.lados(M, a)]).filter(([, [p, q]]) => p && q && !p.ext && !q.ext).map(([a, [p, q]]) => [this.iSala.get(p.id), this.iSala.get(q.id), a.larg * (zAb(a)[1] - zAb(a)[0])]); return F;
+    this.arruma(); const F = new Forno({ p, n, area, rho, sala, rua, andar }, this.obs, M.divisoes.length + 1); F.malhas = l; F.na = na; F.passagens = M.aberturas.filter((a) => a.tipo === 'vao' || (a.tipo === 'porta' && a.aberta)).map((a) => [a, sim.lados(M, a)]).filter(([, [p, q]]) => p && q && !p.ext && !q.ext).map(([a, [p, q]]) => [this.iSala.get(p.id), this.iSala.get(q.id), a.larg * (zAb(a)[1] - zAb(a)[0])]); return F;
   }
   nAndar(p) { return 1 + this.M.pisos.findIndex((q) => q.id === p); }
   *coze(piso) {
@@ -231,7 +235,7 @@ export class Mundo {
     this.lux = this.vista.div ? Math.sqrt(e / (at || 1)) : e / (ar || 1); /* dentro, os cantos escuros contam mais */ let alvo = 2.7 / Math.max(this.vista.div ? 16 : 26, this.lux) ** 0.93 * expo * (this.vista.div ? Math.min(1, 0.46 / (cl / (at || 1))) : 1); /* divisões muito claras pedem menos exposição */ if (this.vista.div) alvo = Math.min(alvo, 2.0 * expo / Math.max(8, (e4 / (at || 1)) ** (1 / 3))); this.escala = brusco ? alvo : this.escala + (alvo - this.escala) * 0.15; const k = this.escala;
     for (const F of Fs) { F.esc = k; for (let i = 0; i < F.irr.length; i++) F.irr[i] *= k; for (const [o] of F.malhas) o.geometry.attributes.irr.needsUpdate = true; }
     // sol
-    const ds = sim.dirSol(M, so), c = this.centro || { x: 0, y: 0, r: 8 }; this.sol.target.position.set(c.x, 0, c.y); this.sol.position.set(c.x + ds.x * 20, Math.max(0.5, ds.z * 20), c.y + ds.y * 20); const sc = this.sol.shadow.camera; if (sc.right !== c.r) { sc.left = sc.bottom = -c.r; sc.right = sc.top = c.r; sc.near = 1; sc.far = 45; sc.updateProjectionMatrix(); }
+    const ds = sim.dirSol(M, so), c = this.centro || { x: 0, y: 0, r: 8 }; const h0 = c.z || 0; this.sol.target.position.set(c.x, h0, c.y); this.sol.position.set(c.x + ds.x * 20, h0 + Math.max(0.5, ds.z * 20), c.y + ds.y * 20); const sc = this.sol.shadow.camera; if (sc.right !== c.r) { sc.left = sc.bottom = -c.r; sc.right = sc.top = c.r; sc.near = 1; sc.far = 45; sc.updateProjectionMatrix(); }
     this.sol.intensity = so.alt > 0.02 ? Math.min(this.rua ? 5 : 14, 24000 * alt * (1 - 0.92 * nu) * k) : 0; this.sol.color.setRGB(1, 0.92 - 0.25 * (1 - alt) ** 4, 0.82 - 0.5 * (1 - alt) ** 4); this.sol.visible = this.sol.intensity > 0;
     this.ceu = [0.25 * ceu * k, 0.36 * ceu * k, 0.55 * ceu * k].map((x, i) => Math.min([0.72, 0.84, 1][i], x * 0.35) + [0.006, 0.008, 0.016][i]); this.cena.background = (this.cena.background?.isColor ? this.cena.background : new THREE.Color()).setRGB(...this.ceu);
     // o que se vê a brilhar
