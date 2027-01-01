@@ -1,0 +1,1 @@
+{"name":"simulador-da-casa","version":"0.1.0","private":true,"type":"module","dependencies":{"esbuild":"^0.25.12","three":"^0.170.0","three-gpu-pathtracer":"^0.0.23","three-mesh-bvh":"^0.7.8"}}

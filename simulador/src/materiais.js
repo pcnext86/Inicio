@@ -1,0 +1,53 @@
+// Materiais feitos em código (sem ficheiros de fora). A cada um junta-se a luz calculada em luz.js.
+import * as THREE from 'three';
+const sorte = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+const tela = (n, f) => { const c = document.createElement('canvas'); c.width = c.height = n; f(c.getContext('2d'), n, sorte(n * 7 + 13)); return c; };
+const cinza = (v, a = 1) => `rgba(${v},${v},${v},${a})`;
+// Cada padrão é cinzento à volta do branco: a cor vem do material. [lado em metros, desenho, relevo]
+const PADROES = {
+  liso: null,
+  tinta: [1.2, (g, n, r) => { g.fillStyle = '#f6f6f6'; g.fillRect(0, 0, n, n); for (let i = 0; i < 9000; i++) { g.fillStyle = cinza(r() > 0.5 ? 255 : 225, 0.16); g.fillRect(r() * n, r() * n, 2 + r() * 3, 2 + r() * 3); } }, 0.25],
+  soalho: [1.6, (g, n, r) => { const k = 8, h = n / k; for (let i = 0; i < k; i++) { const off = r() * n; for (let j = 0; j < 2; j++) { const v = 205 + r() * 45, x = (off + j * n / 2) % n; for (const X of [x, x - n]) { g.fillStyle = cinza(v); g.fillRect(X, i * h, n / 2, h); g.fillStyle = cinza(70, 0.8); g.fillRect(X, i * h, 2, h); } } for (let q = 0; q < 60; q++) { g.fillStyle = cinza(110, 0.05 + r() * 0.07); g.fillRect(0, i * h + r() * h, n, 1); } g.fillStyle = cinza(60, 0.8); g.fillRect(0, i * h, n, 2); } }, 0.5],
+  mosaico: [0.9, (g, n, r) => { g.fillStyle = '#b9b5ae'; g.fillRect(0, 0, n, n); const k = 2, h = n / k; for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) { const v = 240 + r() * 12; g.fillStyle = cinza(v); g.fillRect(i * h + 2, j * h + 2, h - 4, h - 4); for (let q = 0; q < 40; q++) { g.fillStyle = cinza(190, 0.07); g.beginPath(); g.ellipse(i * h + r() * h, j * h + r() * h, 30 * r() + 4, 9 * r() + 2, r() * 3, 0, 7); g.fill(); } } }, 0.5],
+  azulejo: [0.6, (g, n, r) => { g.fillStyle = '#c9c9c9'; g.fillRect(0, 0, n, n); const k = 3, h = n / k; for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) { g.fillStyle = cinza(246 + r() * 9); g.fillRect(i * h + 2, j * h + 2, h - 4, h - 4); } }, 0.6],
+  madeira: [0.9, (g, n, r) => { g.fillStyle = '#eee'; g.fillRect(0, 0, n, n); for (let i = 0; i < 260; i++) { const y = r() * n, a = 3 + r() * 7, f = r() * 6; g.strokeStyle = cinza(r() > 0.35 ? 120 : 255, 0.06 + r() * 0.1); g.lineWidth = 0.6 + r() * 2.2; g.beginPath(); for (let x = 0; x <= n; x += 16) g.lineTo(x, y + Math.sin(x / n * 6.283 + f) * a); g.stroke(); } }, 0.25],
+  tecido: [0.25, (g, n, r) => { for (let i = 0; i < n; i += 4) for (let j = 0; j < n; j += 4) { g.fillStyle = cinza(((i + j) / 4 % 2 ? 232 : 205) + r() * 20); g.fillRect(i, j, 4, 4); } }, 0.9],
+  folhas: [1.1, (g, n, r) => { g.fillStyle = '#f1efe8'; g.fillRect(0, 0, n, n); const cs = ['#27463c', '#3f6b57', '#7d9a86', '#b9c4b4', '#1f3550']; for (let i = 0; i < 46; i++) { const x = r() * n, y = r() * n, a = r() * 6.3, s = 30 + r() * 62; for (const X of [0, n, -n]) { g.save(); g.translate(x + X, y); g.rotate(a); g.fillStyle = cs[i % 5]; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(s * 0.35, -s * 0.5, 0, -s); g.quadraticCurveTo(-s * 0.35, -s * 0.5, 0, 0); g.fill(); g.strokeStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -s); g.stroke(); g.restore(); } } }, 0.3],
+  flores: [0.5, (g, n, r) => { g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, n, n); for (let i = 0; i < 46; i++) { const x = r() * n, y = r() * n; g.strokeStyle = '#9aa38f'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 20, y + 14, x + 30 * (r() - 0.5), y + 38); g.stroke(); g.fillStyle = ['#c98f95', '#d9c27a', '#a9a4b8', '#b8ad9c'][i % 4]; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + 7 * Math.cos(k * 1.257), y + 7 * Math.sin(k * 1.257), 5, 0, 7); g.fill(); } } }, 0.2],
+  ramos: [1.3, (g, n, r) => { g.fillStyle = '#f3f2ef'; g.fillRect(0, 0, n, n); g.strokeStyle = '#4a4a50'; const ramo = (x, y, a, l, w) => { if (l < 14) return; const X = x + Math.cos(a) * l, Y = y + Math.sin(a) * l; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); ramo(X, Y, a + 0.25 + r() * 0.5, l * 0.74, w * 0.7); if (r() > 0.25) ramo(X, Y, a - 0.3 - r() * 0.5, l * 0.68, w * 0.7); }; for (let i = 0; i < 5; i++) ramo((i + 0.5) * n / 5, n * (0.5 + 0.5 * r()), -1.57 + (r() - 0.5) * 0.5, 74, 4); }, 0.2],
+  reboco: [1, (g, n, r) => { g.fillStyle = '#ddd'; g.fillRect(0, 0, n, n); for (let i = 0; i < 16000; i++) { g.fillStyle = cinza(150 + r() * 105, 0.35); g.beginPath(); g.arc(r() * n, r() * n, 1 + r() * 3, 0, 7); g.fill(); } }, 1],
+  relva: [1, (g, n, r) => { g.fillStyle = '#999'; g.fillRect(0, 0, n, n); for (let i = 0; i < 14000; i++) { g.strokeStyle = cinza(120 + r() * 135, 0.5); const x = r() * n, y = r() * n; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 8, y - 4 - r() * 8); g.stroke(); } }, 1],
+  pedra: [0.8, (g, n, r) => { g.fillStyle = '#e8e8e8'; g.fillRect(0, 0, n, n); for (let i = 0; i < 9000; i++) { g.fillStyle = cinza(60 + r() * 195, 0.35); g.fillRect(r() * n, r() * n, 1 + r() * 3, 1 + r() * 3); } }, 0.1],
+};
+export const NOMES_PADRAO = { liso: 'Liso', tinta: 'Tinta', soalho: 'Soalho', mosaico: 'Mosaico', azulejo: 'Azulejo', madeira: 'Madeira', tecido: 'Tecido', pedra: 'Pedra', reboco: 'Reboco', relva: 'Relva' };
+const txt = new Map();
+function texturas(nome) {
+  if (txt.has(nome)) return txt.get(nome); const d = PADROES[nome]; if (!d) return null;
+  const c = tela(512, d[1]), map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+  const g = c.getContext('2d').getImageData(0, 0, 512, 512).data, o = new Uint8Array(512 * 512 * 4), L = (x, y) => g[4 * ((y & 511) * 512 + (x & 511)) + 1] / 255;
+  for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { const i = 4 * (y * 512 + x), a = (L(x - 1, y) - L(x + 1, y)) * d[2] * 2, b = (L(x, y + 1) - L(x, y - 1)) * d[2] * -2, l = Math.hypot(a, b, 1); o[i] = 127.5 + 127.5 * a / l; o[i + 1] = 127.5 + 127.5 * b / l; o[i + 2] = 127.5 + 127.5 / l; o[i + 3] = 255; }
+  const nor = new THREE.DataTexture(o, 512, 512);
+  for (const t of [map, nor]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / d[0], 1 / d[0]); t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; }
+  const r = { map, nor }; txt.set(nome, r); return r;
+}
+/** Junta a luz calculada (atributo irr, em lux) e deixa o reflexo do ambiente só para o brilho. */
+export function luzCalculada(m) {
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 irr; varying vec3 vIrr;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvIrr = irr;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vIrr;')
+      .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '') + '\nirradiance += max(vIrr, 0.0);')
+      .replace('#include <aomap_fragment>', '');
+  };
+  m.customProgramCacheKey = () => 'irr'; return m;
+}
+const ms = new Map();
+/** mat('madeira', '#7a4a2b', {rug, met, foto}) ; materiais iguais são partilhados */
+export function mat(padrao, cor = '#ffffff', o = {}) {
+  const k = JSON.stringify([padrao, cor, o]); if (ms.has(k)) return ms.get(k);
+  const t = texturas(padrao), C = new THREE.Color(cor);
+  const m = new THREE.MeshStandardMaterial({ color: C, roughness: o.rug ?? { mosaico: 0.28, azulejo: 0.15, soalho: 0.42, madeira: 0.45, pedra: 0.2, tecido: 0.95, liso: 0.5 }[padrao] ?? 0.85, metalness: o.met || 0, map: t?.map || null, normalMap: t?.nor || null, side: o.dupla ? THREE.DoubleSide : THREE.FrontSide });
+  if (o.foto) { m.map = new THREE.TextureLoader().load(o.foto); m.map.colorSpace = THREE.SRGBColorSpace; m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping; m.map.repeat.set(1 / (o.lado || 1), 1 / (o.lado || 1)); m.normalMap = null; }
+  m.userData.rho = Math.min(0.85, 0.2126 * C.r + 0.7152 * C.g + 0.0722 * C.b) * (o.met ? 0.6 : 0.92); m.userData.partilhado = true;
+  luzCalculada(m); ms.set(k, m); return m;
+}
+export function vidro() { const k = 'vidro'; if (!ms.has(k)) ms.set(k, new THREE.MeshPhysicalMaterial({ color: '#cfe3ea', transparent: true, opacity: 0.16, roughness: 0.02, metalness: 0, depthWrite: false })); return ms.get(k); }

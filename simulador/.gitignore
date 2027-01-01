@@ -1,0 +1,5 @@
+node_modules/
+dist/
+privado/
+*.exe
+simulador-casa.json

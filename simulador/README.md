@@ -1,0 +1,26 @@
+# Simulador da Casa
+
+Casa em 3D para experimentar antes de mexer na casa verdadeira: luzes, interruptores, aquecimento, humidade, consumo, Wi-Fi, som e regras.
+**Nunca manda ordens para a casa.** O único pedido que faz é um `GET` à Casa 3D, e só quando se carrega em «Copiar o estado real da casa».
+
+Traz uma casa inventada (`src/exemplo.js`). A planta verdadeira é privada e fica num ficheiro do próprio computador, nunca aqui.
+
+## Usar
+- `simulador-casa.json` (a casa) na pasta do utilizador ou ao lado do `.exe`. Sem ele abre a casa de exemplo.
+- `casa3d-token.json`, o mesmo da Planta, para copiar o estado real.
+
+## Construir
+```
+npm install
+node --test testes/*.mjs
+node constroi.mjs - exe/simulador.html          # página única, sem dados da casa
+cd exe && go test . && GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "-s -w -H windowsgui" -o Simulador-da-Casa-1.0-Windows.exe .
+```
+`node constroi.mjs casa.json saida.html` faz uma página com a casa lá dentro (para o telemóvel): é privada, não a publicar.
+
+## O que é conta e o que é aproximação
+- Luz: lux por lúmen em cada ponto, com sombras; a luz refletida é a média da divisão. A «Fotografia realista» segue os raios um a um.
+- Temperatura e humidade: um nó de ar e um de paredes por divisão, com paredes, lajes, portas, sol, pessoas e aparelhos. `perdas` e `renova` afinam cada divisão com leituras reais.
+- Wi-Fi e som: distância e paredes. Não conta reflexos nem interferências.
+
+Usa three.js, three-mesh-bvh e three-gpu-pathtracer (licença MIT).
