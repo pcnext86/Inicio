@@ -21,7 +21,7 @@ Traz uma casa inventada (`src/exemplo.js`). A planta verdadeira é privada e fic
 npm install
 node --test testes/*.mjs
 node constroi.mjs - exe/simulador.html          # página única, sem dados da casa
-cd exe && go test . && GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "-s -w -H windowsgui" -o Simulador-da-Casa-1.12-Windows.exe .
+cd exe && go test . && GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "-s -w -H windowsgui" -o Simulador-da-Casa-1.13-Windows.exe .
 ```
 Android (depois do `exe/simulador.html` feito): `node android/construir.mjs <build-tools> <android.jar> <bin do JDK> <pasta da chave>`.
 A app abre o `simulador-casa.json` uma vez e fica com ele; a chave da Casa 3D escreve-se na app e fica só no telemóvel.

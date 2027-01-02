@@ -19,7 +19,7 @@ export const MATERIAIS = [
 export const material = (id) => MATERIAIS.find((m) => m.id === id);
 
 // ---------- paredes ----------
-const PRESO = /^(sanca|tabique|azulejos|roupeiroEmbutido|estanteEmbutida|lareiraCanto|escadaLeque|vaoEscada|escada|painel|molduras)/, GROSSO = { painelRipado: 0.03, molduras: 0.024, painelLiso: 0.014, painelEstofado: 0.06 };
+const PRESO = /^(sanca|tabique|paredeCanto|azulejos|roupeiroEmbutido|estanteEmbutida|lareiraCanto|escadaLeque|vaoEscada|escada|painel|molduras)/, GROSSO = { painelRipado: 0.03, molduras: 0.024, painelLiso: 0.014, painelEstofado: 0.06 };
 const medida = (m) => { const D = (MOVEIS[m.tipo] || MOVEIS.caixa)[1]; return [m.w || D[0], m.a || D[1], m.p || D[2]]; };
 const altura = (M, a) => a.z ?? (a.tipo === 'lampada' && FEITIOS[a.feitio]?.z === 'teto' ? 2.5 : APARELHOS[a.tipo]?.alt ?? 0);
 /** Ao longo da parede (s) e para dentro da divisão (k). */
