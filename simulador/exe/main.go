@@ -16,6 +16,8 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httputil"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,6 +30,7 @@ var pagina []byte
 
 const morada = "127.0.0.1:47316" // sempre a mesma, para o browser se lembrar das mudanças
 const portaRede = ":47317"
+const torreRede = "http://192.168.1.104:47317"
 const casa3d = "http://192.168.1.104:6082/api/casa3d?lista=1"
 
 func ficheiro(nome string) ([]byte, string) {
@@ -106,6 +109,7 @@ func rotas(url string) http.Handler {
 	})
 	m.HandleFunc("GET /ola", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "simulador-da-casa") })
 	m.HandleFunc("GET /real", real(url))
+	m.Handle("/torre/", aTorre(torreRede))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if s := r.Header.Get("Sec-Fetch-Site"); r.Host != morada || (s == "cross-site" || s == "same-site") && !(r.URL.Path == "/" && r.Header.Get("Sec-Fetch-Mode") == "navigate" && r.Header.Get("Sec-Fetch-Dest") == "document") {
 			http.Error(w, "não", http.StatusForbidden)
@@ -115,11 +119,23 @@ func rotas(url string) http.Handler {
 	})
 }
 
+// aTorre passa os pedidos da janela do .exe para a torre, que é quem desenha.
+func aTorre(onde string) http.Handler {
+	u, _ := url.Parse(onde)
+	p := &httputil.ReverseProxy{Rewrite: func(q *httputil.ProxyRequest) {
+		q.SetURL(u)
+		q.Out.Header.Del("Cookie")
+		q.Out.Header.Del("Origin")
+	}, ErrorHandler: func(w http.ResponseWriter, _ *http.Request, _ error) { erro(w, "A torre não responde.") }}
+	return p
+}
+
 // daCasa diz se o endereço é deste computador ou da rede de casa.
 func daCasa(ip net.IP) bool { return ip != nil && (ip.IsLoopback() || ip.IsPrivate()) }
 
 // naRede mostra só a página. Não tem o /real: quem estiver na rede não fica a ver o estado da casa.
 func naRede() http.Handler {
+	t := novaTorre()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		de, _, _ := net.SplitHostPort(r.RemoteAddr)
 		nome, _, e := net.SplitHostPort(r.Host)
@@ -130,6 +146,10 @@ func naRede() http.Handler {
 		certo := daCasa(net.ParseIP(nome)) || nome != "" && !strings.ContainsAny(nome, ".:") || strings.HasSuffix(nome, ".local")
 		if !certo || !daCasa(net.ParseIP(de)) {
 			http.Error(w, "não", http.StatusForbidden)
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/torre/") {
+			t.ServeHTTP(w, r)
 			return
 		}
 		if r.URL.Path != "/" || r.Method != http.MethodGet {

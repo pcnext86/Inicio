@@ -6,8 +6,12 @@ import { FEITIOS } from './modelos.js';
 import { olho } from './mundo.js';
 import * as sim from './sim.js';
 
+/** Solta a memória da placa: o dispose da própria biblioteca falha a meio. */
+const solta = (o, n = 0) => { if (!o || typeof o !== 'object' || n > 3) return; for (const k of ['_pathTracer', '_primaryTarget', '_blendTargets', '_sobolTarget', '_renderQuad', '_fsQuad', '_quad', 'material', 'uniforms']) if (o[k] && typeof o[k] === 'object') solta(o[k], n + 1); if (Array.isArray(o)) for (const x of o) solta(x, n + 1); for (const u of Object.values(o)) if (u?.value?.isTexture) try { u.value.dispose(); } catch { /* já solta */ } if (o.isMaterial || o.isRenderTarget || o.isWebGLRenderTarget) try { o.dispose(); } catch { /* já solto */ } };
+
 export class Foto {
-  constructor(renderer, mundo) { this.r = renderer; this.mundo = mundo; }
+  /** partilha: usar sempre o mesmo traçador (na torre, que faz muitas seguidas). */
+  constructor(renderer, mundo, partilha = false) { this.r = renderer; this.mundo = mundo; this.partilha = partilha; }
   /** Cena só para a fotografia: mesmas formas, luzes verdadeiras em vez da luz calculada. */
   cena(S, t, dentro) {
     const w = this.mundo, M = w.M, k = w.escala, C = new THREE.Scene(), troca = new Map(); w.raiz.updateMatrixWorld(true);
@@ -38,7 +42,7 @@ export class Foto {
     C.background = new THREE.Color().setRGB(...w.ceu); const e = new THREE.DataTexture(new Float32Array(4 * 4 * 2).map((_, i) => [...w.ceu, 1][i % 4]), 4, 2, THREE.RGBAFormat, THREE.FloatType); e.mapping = THREE.EquirectangularReflectionMapping; e.needsUpdate = true; C.environment = e; C.environmentIntensity = dentro || perto ? 1 : 0.8; C.updateMatrixWorld(true); return C;
   }
   abre(camera, S, t, dentro, leve) {
-    const p = this.pt = new WebGLPathTracer(this.r); p.bounces = leve ? 5 : 8; p.filterGlossyFactor = 0.6; p.renderScale = leve ? 0.6 : 1; p.tiles.set(leve ? 2 : 3, leve ? 2 : 3); p.dynamicLowRes = true; p.lowResScale = 0.2; p.minSamples = 1; p.fadeDuration = 200; p.rasterizeScene = false; const q = this.limpo = new FullScreenQuad(new DenoiseMaterial({ blending: THREE.NoBlending })); q.material.fragmentShader = q.material.fragmentShader.replace('centrPx.rgb *= centrPx.a;', () => `centrPx.rgb *= centrPx.a;
+    const p = this.pt = (this.partilha && Foto.pt) || new WebGLPathTracer(this.r); if (this.partilha) Foto.pt = p; p.bounces = leve ? 5 : 8; p.filterGlossyFactor = 0.6; p.renderScale = leve ? 0.6 : 1; p.tiles.set(leve ? 2 : 3, leve ? 2 : 3); p.dynamicLowRes = true; p.lowResScale = 0.2; p.minSamples = 1; p.fadeDuration = 200; p.rasterizeScene = false; const q = this.limpo = new FullScreenQuad(new DenoiseMaterial({ blending: THREE.NoBlending })); q.material.fragmentShader = q.material.fragmentShader.replace('centrPx.rgb *= centrPx.a;', () => `centrPx.rgb *= centrPx.a;
       vec3 soma = vec3(0.0); float ps = 0.0; vec2 tam = vec2(textureSize(tex, 0)); // pontos soltos muito claros ou escuros: segue os vizinhos
       for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { if (i == 0 && j == 0) continue; vec3 v = texture2D(tex, uv + vec2(i, j) / tam).rgb; float w = 1.0 / (1.0 + dot(v, vec3(1.0))); soma += v * w; ps += w; }
       vec3 med = soma / ps; float lc = dot(centrPx.rgb, vec3(0.33)), lm = dot(med, vec3(0.33)); if (lc > lm * 1.6 + 0.05 || lc < lm * 0.5) centrPx.rgb = med;`);
@@ -46,5 +50,5 @@ export class Foto {
   }
   mexeu() { this.pt?.updateCamera(); }
   passo() { this.pt.renderSample(); return this.pt.samples; }
-  fecha() { this.limpo?.dispose(); this.pt?.dispose?.(); this.pt = null; }
+  fecha() { this.limpo?.dispose(); if (!this.partilha) solta(this.pt); this.pt = null; this.C?.traverse((o) => { if (o.isMesh) { o.material.dispose(); } }); this.C = null; }
 }

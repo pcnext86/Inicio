@@ -1,10 +1,18 @@
-// Luzes reais: ligação ao Home Assistant. Desligada de origem. Só manda ligar e desligar às luzes da casa, uma de cada vez.
+// Luzes reais: ligação ao Home Assistant. Desligada de origem. Só manda ligar e desligar às luzes da casa, uma de cada vez,
+// e carregar no botão de reiniciar de uma Alexa ou de um aparelho de rede, depois de a pessoa dizer que sim.
 // A pessoa entra na página do próprio Home Assistant: a senha nunca passa por aqui. A autorização fica só neste aparelho.
 const GAVETA = 'simulador-casa-ha', ESTADO = 'simulador-casa-ha-pedido';
 const le = (g, k) => { try { return JSON.parse(g.getItem(k)); } catch { return null; } }, poe = (g, k, v) => { try { v == null ? g.removeItem(k) : g.setItem(k, JSON.stringify(v)); } catch { /* só nesta vez */ } };
 /** Só se pode mandar numa entidade que o modelo da casa diz ser uma luz (lâmpada ou fita), e só do tipo light ou switch. */
 export const podeMandar = (M, e) => typeof e === 'string' && /^(light|switch)\.[a-z0-9_]+$/.test(e) && M.aparelhos.some((a) => a.entidade === e && (a.tipo === 'lampada' || a.tipo === 'fita')) && !M.aparelhos.some((a) => a.entidade === e && a.tipo !== 'lampada' && a.tipo !== 'fita') && !M.aparelhos.some((a) => (a.canais || []).some((c) => c.entidade === e));
 export const entidades = (M) => [...new Set(M.aparelhos.map((a) => a.entidade).filter((e) => podeMandar(M, e)))];
+/** O botão do Home Assistant que faz isto a este aparelho; null se o modelo da casa não o tiver. */
+export const ACOES = ['reiniciar', 'desligar', 'ligar'];
+export const botaoDe = (M, a, qual) => { const e = a?.acoes?.[qual]; return ACOES.includes(qual) && M.aparelhos.includes(a) && /^(alexa|ap|redesw|gateway|router)$/.test(a.tipo) && typeof e === 'string' && /^button\.[a-z0-9_]+$/.test(e) ? e : null; };
+/** O próprio Home Assistant, se o modelo da casa disser em que servidor corre: só se reinicia o programa. */
+export const ehHA = (M, a) => a?.sistema === 'ha' && M.aparelhos.some((x) => x.dentro?.includes(a));
+/** Tudo o que se fica a ver: as luzes, os botões (para saber se respondem) e o que se mostra nas informações. */
+export const aVer = (M) => [...new Set([...entidades(M), ...M.aparelhos.flatMap((a) => [...ACOES.map((q) => botaoDe(M, a, q)), ...Object.values(a.infoHA || {})]).filter((e) => /^(button|sensor|binary_sensor|device_tracker)\.[a-z0-9_]+$/.test(e || ''))].concat(entidades(M)))];
 /** «homeassistant.local» ou «192.168.1.20:8123» passa a endereço completo; null se não for da rede de casa nem https. */
 export function endereco(t) {
   t = String(t || '').trim(); if (!t) return null; if (!/^https?:\/\//i.test(t)) t = 'http://' + t; let u; try { u = new URL(t); } catch { return null; } if (u.username || u.password) return null;
@@ -45,7 +53,9 @@ export class HA {
     for (const [e, x] of Object.entries(a || {})) guarda(e, x); for (const [e, x] of Object.entries(c || {})) if (x['+']) guarda(e, x['+']); for (const e of r || []) guarda(e, { s: 'unavailable' }); this.muda(this.estados);
   }
   diz(m) { return new Promise((sim, nao) => { if (this.ws?.readyState !== 1) return nao(new Error('sem ligação')); const id = ++this.n; this.espera.set(id, { sim, nao, t: setTimeout(() => { this.espera.delete(id); nao(new Error('sem resposta')); }, 8000) }); this.ws.send(JSON.stringify({ id, ...m })); }); }
-  /** A única ordem que o simulador sabe dar. */
+  /** Carrega no botão de um aparelho (reiniciar, desligar, ligar). Só se chama depois da pergunta. */
+  carrega(M, a, qual) { const e = botaoDe(M, a, qual); if (this.fase !== 'ligado') return Promise.reject(new Error('sem ligação')); if (ehHA(M, a) && qual === 'reiniciar') return this.diz({ type: 'call_service', domain: 'homeassistant', service: 'restart' }); if (!e || !this.lista.includes(e)) return Promise.reject(new Error('sem botão')); return this.diz({ type: 'call_service', domain: 'button', service: 'press', target: { entity_id: e } }); }
+  /** Ligar ou apagar uma luz. */
   manda(M, e, ligar) { if (this.fase !== 'ligado') return Promise.reject(new Error('sem ligação')); if (!podeMandar(M, e) || !this.lista.includes(e)) return Promise.reject(new Error('não é uma luz')); return this.diz({ type: 'call_service', domain: e.split('.')[0], service: ligar ? 'turn_on' : 'turn_off', target: { entity_id: e } }); }
   esquece() { const c = this.conta; this.conta = this.acesso = null; poe(localStorage, GAVETA, c && { base: c.base }); this.conta = c && { base: c.base }; }
   async sair() { const c = this.conta; this.desliga(); this.esquece(); if (c?.refresh) try { await fetch(c.base + '/auth/revoke', { method: 'POST', body: new URLSearchParams({ token: c.refresh }) }); } catch { /* fica por anular no Home Assistant */ } }
