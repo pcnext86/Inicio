@@ -35,7 +35,7 @@ export function sugere(M, sitio, novoId) {
 export function rotas(M) {
   const Q = quadro(M); if (!Q) return []; const fora = [], faixas = new Map((Q.disjuntores || []).map((d, i) => [d.id, i % 8])), pQ = M.pisos.find((p) => p.id === Q.piso), dQ = M.divisoes.find((d) => d.id === Q.div);
   for (const piso of M.pisos) {
-    const ds = M.divisoes.filter((d) => d.piso === piso.id), aps = M.aparelhos.filter((a) => a.piso === piso.id && a !== Q && daRede(a) && faixas.has(disjuntorDe(M, a)) && ds.some((d) => d.id === a.div)); if (!ds.length || !aps.length) continue;
+    const ds = M.divisoes.filter((d) => d.piso === piso.id), aps = M.aparelhos.filter((a) => a.piso === piso.id && a !== Q && daRede(a) && !(M.rede || []).some((c) => c.para === a.id) && faixas.has(disjuntorDe(M, a)) && ds.some((d) => d.id === a.div)); if (!ds.length || !aps.length) continue;
     // nós: pontos por onde se passa de uma divisão para a outra, e os próprios aparelhos; dentro de uma divisão vai-se a direito
     const nos = [], W = [], por = new Map(ds.map((d) => [d.id, []])), no = (x, y, d, w, o) => { const i = nos.length; nos.push({ x, y, d, nx: w?.nx || 0, ny: w?.ny || 0, par: -1, ...o }); por.get(d.id).push(i); return i; }; for (const d of ds) for (const p of paredes(M, d)) W.push({ ...p, d });
     for (let i = 0; i < W.length; i++) for (let k = i + 1; k < W.length; k++) { const a = W[i], b = W[k]; if (a.d === b.d || a.nx * b.nx + a.ny * b.ny > -0.5 || Math.abs((a.x - b.x) * b.nx + (a.y - b.y) * b.ny) > 0.4) continue; const t = [0, a.L].map((s) => (a.x + a.ux * s - b.x) * b.ux + (a.y + a.uy * s - b.y) * b.uy), t0 = Math.max(0, Math.min(...t)) + 0.06, t1 = Math.min(b.L, Math.max(...t)) - 0.06; if (t1 < t0) continue; const n = Math.max(1, Math.ceil((t1 - t0) / 0.45)); for (let q = 0; q <= n; q++) { const s = t0 + (t1 - t0) * q / n, x = b.x + b.ux * s, y = b.y + b.uy * s, r = (x - a.x) * a.ux + (y - a.y) * a.uy, A = no(a.x + a.ux * r, a.y + a.uy * r, a.d, a), B = no(x, y, b.d, b); nos[A].par = B; nos[B].par = A; } }
@@ -70,9 +70,16 @@ export function rotas(M) {
   }
   return fora;
 }
+/** Cabos de rede (PoE) ditos pelo dono: M.rede = [{ de, para, pontos: [[divisão, x, y, z], …] }]. Mesmo formato dos troços de rotas, com disj 'rede'. */
+export function redes(M) {
+  const l = []; for (const c of M.rede || []) {
+    const A = M.aparelhos.find((a) => a.id === c.de), B = M.aparelhos.find((a) => a.id === c.para); if (!A || !B) continue; const ponto = (a) => { const L = lugar(M, a); return [a.div, L[0], L[2], L[1] + 0.01]; }, P = [ponto(A), ...(c.pontos || []), ponto(B)]; let s = 0;
+    for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], pa = M.divisoes.find((d) => d.id === a[0])?.piso, d = M.divisoes.find((q) => q.id === b[0]); if (!d || pa !== d.piso) continue; const p = [a[1], a[3], a[2]], q = [b[1], b[3], b[2]], L = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (L < 1e-3) continue; l.push({ p, q, div: b[0], piso: d.piso, disj: 'rede', teto: false, ids: [B.id], s, de: B.id, vem: A.id }); s += L; }
+  } return l;
+}
 /** As ligações, uma a uma, pela ordem em que se fazem: disjuntor a disjuntor, a começar no piso do quadro. */
 export function ligacoes(M, l) {
-  const Q = quadro(M), m = new Map(), comp = (g) => Math.hypot(g.p[0] - g.q[0], g.p[1] - g.q[1], g.p[2] - g.q[2]), nd = new Map((Q?.disjuntores || []).map((d, i) => [d.id, i])); l.forEach((g, i) => { const k = g.disj + '|' + g.de; let e = m.get(k); if (!e) m.set(k, e = { disj: g.disj, de: g.de, vem: g.vem, piso: M.aparelhos.find((a) => a.id === g.de)?.piso, s0: g.s, s1: g.s, m: 0, i }); e.s0 = Math.min(e.s0, g.s); e.s1 = Math.max(e.s1, g.s + comp(g)); e.m += comp(g); g.lig = e; });
+  const Q = quadro(M), m = new Map(), comp = (g) => Math.hypot(g.p[0] - g.q[0], g.p[1] - g.q[1], g.p[2] - g.q[2]), nd = new Map((Q?.disjuntores || []).map((d, i) => [d.id, i])); nd.set('rede', 99); l.forEach((g, i) => { const k = g.disj + '|' + g.de; let e = m.get(k); if (!e) m.set(k, e = { disj: g.disj, de: g.de, vem: g.vem, piso: M.aparelhos.find((a) => a.id === g.de)?.piso, s0: g.s, s1: g.s, m: 0, i }); e.s0 = Math.min(e.s0, g.s); e.s1 = Math.max(e.s1, g.s + comp(g)); e.m += comp(g); g.lig = e; });
   const r = [...m.values()].sort((a, b) => nd.get(a.disj) - nd.get(b.disj) || (b.piso === Q.piso) - (a.piso === Q.piso) || a.i - b.i); r.forEach((e, i) => { e.n = i; }); return r;
 }
 export { LUZES, alimentado };
