@@ -11,8 +11,10 @@ export const ACOES = ['reiniciar', 'desligar', 'ligar'];
 export const botaoDe = (M, a, qual) => { const e = a?.acoes?.[qual]; return ACOES.includes(qual) && M.aparelhos.includes(a) && /^(alexa|ap|redesw|gateway|router)$/.test(a.tipo) && typeof e === 'string' && /^button\.[a-z0-9_]+$/.test(e) ? e : null; };
 /** O próprio Home Assistant, se o modelo da casa disser em que servidor corre: só se reinicia o programa. */
 export const ehHA = (M, a) => a?.sistema === 'ha' && M.aparelhos.some((x) => x.dentro?.includes(a));
+/** A televisão que se pode ligar e desligar: só a que o modelo da casa marca em «comando». */
+export const tvDe = (M, a) => (a?.tipo === 'tv' && M.aparelhos.includes(a) && /^(media_player|remote)\.[a-z0-9_]+$/.test(a.comando || '') ? a.comando : null);
 /** Tudo o que se fica a ver: as luzes, os botões (para saber se respondem) e o que se mostra nas informações. */
-export const aVer = (M) => [...new Set([...entidades(M), ...M.aparelhos.flatMap((a) => [...ACOES.map((q) => botaoDe(M, a, q)), ...Object.values(a.infoHA || {})]).filter((e) => /^(button|sensor|binary_sensor|device_tracker)\.[a-z0-9_]+$/.test(e || ''))].concat(entidades(M)))];
+export const aVer = (M) => [...new Set([...entidades(M), ...M.aparelhos.flatMap((a) => [...ACOES.map((q) => botaoDe(M, a, q)), ...Object.values(a.infoHA || {}), a.camara, tvDe(M, a)]).filter((e) => /^(camera|media_player|remote|button|sensor|binary_sensor|device_tracker)\.[a-z0-9_]+$/.test(e || ''))].concat(entidades(M)))];
 /** «homeassistant.local» ou «192.168.1.20:8123» passa a endereço completo; null se não for da rede de casa nem https. */
 export function endereco(t) {
   t = String(t || '').trim(); if (!t) return null; if (!/^https?:\/\//i.test(t)) t = 'http://' + t; let u; try { u = new URL(t); } catch { return null; } if (u.username || u.password) return null;
@@ -49,12 +51,14 @@ export class HA {
     if (m.type === 'auth_required') return this.ws.send(JSON.stringify({ type: 'auth', access_token: chave })); if (m.type === 'auth_invalid') { this.acesso = null; return this.caiu(); }
     if (m.type === 'auth_ok') { this.diz({ type: 'subscribe_entities', entity_ids: this.lista }).then(() => { this.tenta = 0; this.passa('ligado'); }, () => this.caiu()); return; }
     if (m.type === 'pong' || m.type === 'result') { const p = this.espera.get(m.id); if (!p) return; this.espera.delete(m.id); clearTimeout(p.t); m.type === 'pong' || m.success ? p.sim(m.result) : p.nao(new Error(m.error?.message || 'recusado')); return; }
-    if (m.type !== 'event' || !m.event) return; const { a, c, r } = m.event, guarda = (e, x) => { if (!this.lista.includes(e)) return; const v = this.estados.get(e) || {}; if (x.s !== undefined) v.s = x.s; if (x.a && 'brightness' in x.a) v.b = x.a.brightness; this.estados.set(e, v); };
+    if (m.type !== 'event' || !m.event) return; const { a, c, r } = m.event, guarda = (e, x) => { if (!this.lista.includes(e)) return; const v = this.estados.get(e) || {}; if (x.s !== undefined) v.s = x.s; if (x.a && 'brightness' in x.a) v.b = x.a.brightness; if (x.a && typeof x.a.entity_picture === 'string' && x.a.entity_picture.startsWith('/api/')) v.p = x.a.entity_picture; this.estados.set(e, v); };
     for (const [e, x] of Object.entries(a || {})) guarda(e, x); for (const [e, x] of Object.entries(c || {})) if (x['+']) guarda(e, x['+']); for (const e of r || []) guarda(e, { s: 'unavailable' }); this.muda(this.estados);
   }
   diz(m) { return new Promise((sim, nao) => { if (this.ws?.readyState !== 1) return nao(new Error('sem ligação')); const id = ++this.n; this.espera.set(id, { sim, nao, t: setTimeout(() => { this.espera.delete(id); nao(new Error('sem resposta')); }, 8000) }); this.ws.send(JSON.stringify({ id, ...m })); }); }
   /** Carrega no botão de um aparelho (reiniciar, desligar, ligar). Só se chama depois da pergunta. */
   carrega(M, a, qual) { const e = botaoDe(M, a, qual); if (this.fase !== 'ligado') return Promise.reject(new Error('sem ligação')); if (ehHA(M, a) && qual === 'reiniciar') return this.diz({ type: 'call_service', domain: 'homeassistant', service: 'restart' }); if (!e || !this.lista.includes(e)) return Promise.reject(new Error('sem botão')); return this.diz({ type: 'call_service', domain: 'button', service: 'press', target: { entity_id: e } }); }
+  /** Ligar ou desligar a televisão. Só se chama pelo botão da janela dela. */
+  tv(M, a, ligar) { const e = tvDe(M, a); if (this.fase !== 'ligado') return Promise.reject(new Error('sem ligação')); if (!e || !this.lista.includes(e)) return Promise.reject(new Error('sem comando')); return this.diz({ type: 'call_service', domain: e.split('.')[0], service: ligar ? 'turn_on' : 'turn_off', target: { entity_id: e } }); }
   /** Ligar ou apagar uma luz. */
   manda(M, e, ligar) { if (this.fase !== 'ligado') return Promise.reject(new Error('sem ligação')); if (!podeMandar(M, e) || !this.lista.includes(e)) return Promise.reject(new Error('não é uma luz')); return this.diz({ type: 'call_service', domain: e.split('.')[0], service: ligar ? 'turn_on' : 'turn_off', target: { entity_id: e } }); }
   esquece() { const c = this.conta; this.conta = this.acesso = null; poe(localStorage, GAVETA, c && { base: c.base }); this.conta = c && { base: c.base }; }

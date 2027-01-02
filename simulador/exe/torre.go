@@ -35,8 +35,12 @@ type torre struct {
 	chave    string
 	cmd      *exec.Cmd
 	arrancou time.Time
-	abre     func(url string) *exec.Cmd
-	parado   time.Duration
+	abre     func(url string, vulkan bool) *exec.Cmd
+	parado   time.Duration // um aparelho calado este tempo deixa de contar
+	vive     time.Duration // a página escondida fica aberta este tempo depois do último pedido: preparar a placa é o que mais demora
+	semVulk  bool          // o Vulkan não serviu neste computador: volta ao modo normal do navegador
+	veio     bool          // a página escondida já pediu trabalho
+	arranque time.Duration // tempo para a página dar sinal
 }
 
 var idBom = regexp.MustCompile(`^[a-z0-9]{6,16}$`)
@@ -44,7 +48,7 @@ var idBom = regexp.MustCompile(`^[a-z0-9]{6,16}$`)
 func novaTorre() *torre {
 	b := make([]byte, 16)
 	rand.Read(b)
-	return &torre{muda: make(chan struct{}), aps: map[string]*sessao{}, chave: hex.EncodeToString(b), abre: abreOficina, parado: 3 * time.Minute}
+	return &torre{muda: make(chan struct{}), aps: map[string]*sessao{}, chave: hex.EncodeToString(b), abre: abreOficina, parado: 3 * time.Minute, vive: 15 * time.Minute, arranque: 45 * time.Second}
 }
 
 func (t *torre) avisa() { close(t.muda); t.muda = make(chan struct{}) }
@@ -95,7 +99,9 @@ func (t *torre) liga() {
 		return
 	}
 	t.arrancou = time.Now()
-	c := t.abre("http://127.0.0.1" + portaRede + "/#torre=" + t.chave)
+	vulkan := !t.semVulk
+	t.veio = false
+	c := t.abre("http://127.0.0.1"+portaRede+"/#torre="+t.chave, vulkan)
 	if c == nil {
 		return
 	}
@@ -105,6 +111,9 @@ func (t *torre) liga() {
 		c.Wait()
 		t.mu.Lock()
 		t.cmd = nil
+		if vulkan && !t.veio { // nem chegou a abrir
+			t.semVulk, t.arrancou = true, time.Time{}
+		}
 		for _, s := range t.aps {
 			s.pendente = s.estado != nil
 		}
@@ -112,16 +121,28 @@ func (t *torre) liga() {
 		close(acabou)
 	}()
 	go func() {
+		select {
+		case <-acabou:
+			return
+		case <-time.After(t.arranque):
+		}
+		t.mu.Lock()
+		mudo := !t.veio
+		t.mu.Unlock()
+		if mudo {
+			c.Process.Kill()
+			return
+		}
 		for {
 			select {
 			case <-acabou:
 				return
-			case <-time.After(t.parado / 6):
+			case <-time.After(t.vive / 30):
 			}
 			t.mu.Lock()
 			vivo := false
 			for _, s := range t.aps {
-				vivo = vivo || time.Since(s.visto) < t.parado
+				vivo = vivo || time.Since(s.visto) < t.vive
 			}
 			t.mu.Unlock()
 			if !vivo {
@@ -154,6 +175,21 @@ func (t *torre) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if que == "trabalho" && t.oficina(r) {
 		var m *sessao
+		t.mu.Lock()
+		t.veio = true
+		if q.Get("nova") != "" { // a página acabou de abrir: tudo o que se está a ver é para desenhar outra vez
+			for _, s := range t.aps {
+				s.pendente = s.estado != nil
+			}
+		}
+		if p := strings.ToLower(q.Get("placa")); !t.semVulk && t.cmd != nil && (strings.Contains(p, "swiftshader") || strings.Contains(p, "llvmpipe")) {
+			t.semVulk, t.arrancou = true, time.Time{} // sem placa neste modo: abre outra vez no modo normal
+			t.cmd.Process.Kill()
+			t.mu.Unlock()
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		t.mu.Unlock()
 		if !t.espera(r, 20*time.Second, func() bool {
 			m = nil
 			for k, s := range t.aps {
@@ -256,7 +292,7 @@ func (t *torre) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // abreOficina abre o Chrome ou o Edge sem janela, com a placa gráfica.
-func abreOficina(u string) *exec.Cmd {
+func abreOficina(u string, vulkan bool) *exec.Cmd {
 	l := []string{os.Getenv("CASA_BROWSER")}
 	for _, p := range []string{`Google\Chrome\Application\chrome.exe`, `Microsoft\Edge\Application\msedge.exe`} {
 		for _, v := range []string{"ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"} {
@@ -271,6 +307,9 @@ func abreOficina(u string) *exec.Cmd {
 			continue
 		}
 		a := append([]string{"--headless=new", "--enable-gpu", "--ignore-gpu-blocklist", "--force_high_performance_gpu", "--user-data-dir=" + perfil, "--no-first-run", "--no-default-browser-check", "--mute-audio", "--window-size=1600,1000", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"}, strings.Fields(os.Getenv("CASA_BROWSER_MAIS"))...)
+		if vulkan { // em Direct3D a placa da torre levou mais de 4 minutos a preparar a imagem realista; em Vulkan, menos de 1
+			a = append(a, "--use-angle=vulkan", "--enable-features=Vulkan")
+		}
 		c := exec.Command(x, append(a, u)...)
 		if c.Start() == nil {
 			return c

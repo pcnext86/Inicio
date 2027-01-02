@@ -5,7 +5,7 @@ const pausa = (t) => new Promise((ok) => setTimeout(ok, t));
 export class Torre {
   constructor({ ecra, estado, casa, avisa }) { Object.assign(this, { ecra, estado, casa, avisa, ligada: false, viva: false, passagens: 0, id: Math.random().toString(36).slice(2, 12), tCasa: 0, tVivo: 0 }); }
   /** Há uma torre por trás desta página? */
-  async ha() { if (!/^https?:$/.test(location.protocol)) return false; try { const r = await fetch('/torre/ha', { signal: AbortSignal.timeout(4000) }); return r.ok && (await r.json()).torre === true; } catch { return false; } }
+  async ha(vezes = 1) { if (!/^https?:$/.test(location.protocol)) return false; for (; vezes > 1; vezes--) { if (await this.ha()) return true; await pausa(3000); } try { const r = await fetch('/torre/ha', { signal: AbortSignal.timeout(4000) }); return r.ok && (await r.json()).torre === true; } catch { return false; } }
   liga() { if (this.ligada) return; this.ligada = true; this.vez = (this.vez || 0) + 1; this.ve = this.vCasa = null; this.n = 0; this.falhas = 0; this.tVivo = performance.now(); this.tela ||= Object.assign(document.createElement('canvas'), { id: 'daTorre' }); this.ecra.append(this.tela); this.tela.hidden = true; this.recebe(this.vez); }
   desliga() { this.ligada = false; this.poeViva(false); this.tela?.remove(); }
   poeViva(v) { if (v === this.viva) return; this.viva = v; if (this.tela) this.tela.hidden = !v; this.avisa(v); }
@@ -36,11 +36,11 @@ export class Torre {
 /** Lado da torre: uma página escondida que vai buscar trabalho ao servidor deste mesmo computador e devolve imagens. */
 export class Oficina {
   /** aplica(casa|null, estado) põe a cena; tira() → Blob da imagem atual. */
-  constructor({ aplica, tira }) { Object.assign(this, { aplica, tira, chave: location.hash.slice(7), casas: new Map(), vistos: new Map(), atual: null, falta: false, aMandar: false }); this.anda(); }
+  constructor({ aplica, tira, placa = '' }) { Object.assign(this, { aplica, tira, placa, chave: location.hash.slice(7), casas: new Map(), vistos: new Map(), atual: null, falta: false, aMandar: false }); this.anda(); }
   async pede(u, o) { return fetch(`/torre/${u}${u.includes('?') ? '&' : '?'}chave=${this.chave}`, o); }
   async anda() {
     for (;;) try {
-      const r = await this.pede('trabalho'); if (r.status === 204) continue; if (!r.ok) throw new Error(r.status); const t = await r.json(); let casa = null;
+      const r = await this.pede('trabalho?placa=' + encodeURIComponent(this.placa) + (this.nova ? '' : '&nova=1')); this.nova = true; if (r.status === 204) continue; if (!r.ok) throw new Error(r.status); const t = await r.json(); let casa = null;
       if (this.casas.get(t.id) !== t.casa || this.atual?.id !== t.id) { const c = await this.pede('casa?id=' + t.id); if (!c.ok) continue; casa = await c.json(); this.casas.set(t.id, t.casa); }
       while (this.aMandar) await pausa(2); this.atual = t; this.vistos.set(t.id, 0); await this.aplica(casa, t.estado); this.falta = true;
     } catch (e) { console.warn(e); await pausa(1000); }

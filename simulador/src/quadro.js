@@ -82,4 +82,9 @@ export function ligacoes(M, l) {
   const Q = quadro(M), m = new Map(), comp = (g) => Math.hypot(g.p[0] - g.q[0], g.p[1] - g.q[1], g.p[2] - g.q[2]), nd = new Map((Q?.disjuntores || []).map((d, i) => [d.id, i])); nd.set('rede', 99); l.forEach((g, i) => { const k = g.disj + '|' + g.de; let e = m.get(k); if (!e) m.set(k, e = { disj: g.disj, de: g.de, vem: g.vem, piso: M.aparelhos.find((a) => a.id === g.de)?.piso, s0: g.s, s1: g.s, m: 0, i }); e.s0 = Math.min(e.s0, g.s); e.s1 = Math.max(e.s1, g.s + comp(g)); e.m += comp(g); g.lig = e; });
   const r = [...m.values()].sort((a, b) => nd.get(a.disj) - nd.get(b.disj) || (b.piso === Q.piso) - (a.piso === Q.piso) || a.i - b.i); r.forEach((e, i) => { e.n = i; }); return r;
 }
+/** O que sai de uma caixa de derivação: { vem, caixas, pontos }. Os pontos incluem o que segue de um ponto para outro; o que já sai de outra caixa não conta. */
+export function alimenta(M, id, l = ligacoes(M, rotas(M))) {
+  const tipo = new Map(M.aparelhos.map((a) => [a.id, a.tipo])), caixas = [], pontos = [], anda = (i) => { for (const e of l) if (e.vem === i && e.de !== id && !pontos.includes(e.de) && !caixas.includes(e.de)) { if (tipo.get(e.de) === 'derivacao') caixas.push(e.de); else { pontos.push(e.de); anda(e.de); } } }; anda(id);
+  return { vem: l.find((e) => e.de === id)?.vem ?? null, caixas, pontos };
+}
 export { LUZES, alimentado };

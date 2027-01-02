@@ -14,7 +14,7 @@ import (
 func TestTorre(t *testing.T) {
 	to := novaTorre()
 	abriu := ""
-	to.abre = func(u string) *exec.Cmd { abriu = u; return nil }
+	to.abre = func(u string, _ bool) *exec.Cmd { abriu = u; return nil }
 	pede := func(met, u, corpo, de string, cab ...string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(met, u, strings.NewReader(corpo))
 		r.RemoteAddr = de + ":999"
@@ -83,5 +83,46 @@ func TestTorre(t *testing.T) {
 	}
 	if w := pede("POST", "/torre/casa?id=demais1", `{}`, fora); w.Code != http.StatusServiceUnavailable {
 		t.Fatal("aparelhos a mais", w.Code)
+	}
+}
+
+// Sem sinal da página aberta em Vulkan, ou sem placa nesse modo, a seguinte abre no modo normal.
+func TestVoltaDoVulkan(t *testing.T) {
+	for _, caso := range []string{"muda", "swiftshader"} {
+		to := novaTorre()
+		to.arranque = 100 * time.Millisecond
+		if caso == "swiftshader" {
+			to.arranque = time.Minute
+		}
+		modos := make(chan bool, 4)
+		to.abre = func(u string, v bool) *exec.Cmd {
+			c := exec.Command("sleep", "30")
+			if c.Start() != nil {
+				t.Skip("sem sleep")
+			}
+			t.Cleanup(func() { c.Process.Kill() })
+			modos <- v
+			return c
+		}
+		abre := func() { to.mu.Lock(); to.liga(); to.mu.Unlock() }
+		abre()
+		if !<-modos {
+			t.Fatal("a primeira devia ser em Vulkan")
+		}
+		if caso == "swiftshader" {
+			r := httptest.NewRequest("GET", "/torre/trabalho?placa=Google+SwiftShader&chave="+to.chave, nil)
+			r.RemoteAddr = "127.0.0.1:9"
+			to.ServeHTTP(httptest.NewRecorder(), r)
+		}
+		for i := 0; i < 100; i++ {
+			time.Sleep(20 * time.Millisecond)
+			abre()
+			if len(modos) > 0 {
+				break
+			}
+		}
+		if len(modos) == 0 || <-modos {
+			t.Fatal(caso, ": não voltou ao modo normal")
+		}
 	}
 }
