@@ -1,0 +1,5 @@
+// node constroi.mjs [dados.json] [saida.html] : junta tudo num só ficheiro, que abre sem internet.
+import { build } from 'esbuild'; import fs from 'node:fs';
+const [dados, saida = 'dist/simulador.html'] = process.argv.slice(2), r = await build({ entryPoints: ['src/app.js'], bundle: true, minify: true, format: 'iife', target: ['chrome110', 'safari16'], write: false, legalComments: 'none', loader: { '.glsl': 'text' } });
+const js = r.outputFiles[0].text.replaceAll('</script', '<\\/script'), esc = (s) => s.replaceAll('<', '\\u003c'); let d = dados && dados !== '-' ? 'window.CASA=' + esc(JSON.stringify(JSON.parse(fs.readFileSync(dados, 'utf8')))) + ';' : ''; if (fs.existsSync('src/real.js')) d += fs.readFileSync('src/real.js', 'utf8');
+fs.mkdirSync('dist', { recursive: true }); fs.writeFileSync(saida, fs.readFileSync('www/base.html', 'utf8').replace('/*CSS*/', () => fs.readFileSync('www/estilo.css', 'utf8')).replace('/*DADOS*/', () => d).replace('/*JS*/', () => js)); console.log(saida, (fs.statSync(saida).size / 1e6).toFixed(2) + ' MB');

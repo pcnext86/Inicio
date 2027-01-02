@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+  <!-- a casa (Casa 3D e Home Assistant) fala sem cifra; Casa.java só deixa a página abrir a morada do Home Assistant que a pessoa escreveu -->
+  <base-config cleartextTrafficPermitted="true"/>
+</network-security-config>
